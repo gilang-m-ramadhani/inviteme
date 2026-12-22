@@ -728,32 +728,44 @@ export function InvitationPreviewCard({
         )}
       </div>
 
-      {/* Personalized Guest Cover Gate */}
+      {/* Personalized Guest Cover Gate — Uses template-kit SVG frame */}
       {showCoverGate ? (
         <div
-          className={`p-8 sm:p-12 text-center space-y-6 ${
+          className={`relative p-8 sm:p-12 text-center space-y-6 bg-no-repeat ${
             coverClosing ? "gl-cover-closing" : "gl-slide-enter"
           }`}
-          style={{ backgroundColor: themePalette.canvasBg }}
+          style={{
+            backgroundColor: activeTheme.kitBg,
+            color: activeTheme.kitFg,
+            backgroundImage: `url(${activeTheme.frameUrl})`,
+            backgroundSize: "100% 100%",
+          }}
         >
-          <div className="max-w-sm mx-auto">
-            <TemplateSpecimenCanvas template={template} />
-          </div>
-          <p className="text-xs font-medium text-[var(--gl-text-secondary)]">
-            Undangan Khusus · {template.name}
+          <p
+            className="text-xs font-semibold uppercase tracking-[0.22em]"
+            style={{ color: activeTheme.kitAccent }}
+          >
+            Undangan Khusus · {activeTheme.kitName}
           </p>
-          <h2 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[var(--gl-text)]">
+          <h2
+            className="font-serif-heading text-2xl sm:text-4xl font-bold"
+            style={{ color: activeTheme.kitFg }}
+          >
             {data.eventTitle}
           </h2>
-          <div className="max-w-sm mx-auto py-4 border-y border-[var(--gl-border-card)] space-y-1">
-            <p className="text-xs text-[var(--gl-text-secondary)]">
-              Kepada Yth. Bapak/Ibu/Saudara/i
-            </p>
-            <p className="font-serif-heading text-lg font-bold text-[var(--gl-text)]">
+          <div
+            className="max-w-sm mx-auto py-4 border-y space-y-1"
+            style={{ borderColor: activeTheme.kitAccent }}
+          >
+            <p className="text-xs opacity-80">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+            <p
+              className="font-serif-heading text-lg font-bold"
+              style={{ color: activeTheme.kitFg }}
+            >
               {guestRecipient || "Bpk. Hendra Wijaya & Keluarga"}
             </p>
           </div>
-          <p className="text-xs text-[var(--gl-text-secondary)]">
+          <p className="text-xs opacity-85">
             {formattedDate} · {data.venueName}
           </p>
           <div>
@@ -772,6 +784,11 @@ export function InvitationPreviewCard({
                   ? "gl-btn-primary text-sm"
                   : "gl-btn-secondary text-sm"
               }
+              style={{
+                backgroundColor: activeTheme.kitAccent,
+                color: activeTheme.kitBg,
+                borderColor: activeTheme.kitFg,
+              }}
             >
               Buka Undangan
             </button>
@@ -779,10 +796,23 @@ export function InvitationPreviewCard({
         </div>
       ) : (
         <div
-          className={`gl-slide-enter ${
+          className={`relative gl-slide-enter ${
             compactMode ? "p-6 space-y-4" : "p-6 sm:p-8 space-y-8"
           }`}
         >
+          {/* Corner SVG Ornaments from template-kit */}
+          <img
+            src={activeTheme.ornamentUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 w-24 sm:w-32 h-24 sm:h-32 object-contain opacity-35"
+          />
+          <img
+            src={activeTheme.ornamentUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 right-0 w-24 sm:w-32 h-24 sm:h-32 object-contain rotate-180 opacity-35"
+          />
           {/* Main Invitation Header — 10 Unique Template Hero Layouts */}
           <SlideReveal direction="up">
             <TemplateHeroLayouts
