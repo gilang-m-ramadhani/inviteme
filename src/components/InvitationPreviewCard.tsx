@@ -810,7 +810,7 @@ export function InvitationPreviewCard({
                           href={googleCalendarUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center text-xs font-semibold hover:underline underline-offset-4 py-1"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4 py-2 px-3 min-h-[40px] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)] transition-colors"
                           style={{ color: themePalette.primary }}
                         >
                           Simpan ke Google Calendar →
@@ -835,7 +835,7 @@ export function InvitationPreviewCard({
                           href={googleMapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center text-xs font-semibold hover:underline underline-offset-4 py-1"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4 py-2 px-3 min-h-[40px] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)] transition-colors"
                           style={{ color: themePalette.primary }}
                         >
                           Buka di Google Maps →
@@ -867,7 +867,7 @@ export function InvitationPreviewCard({
                           href={googleCalendarUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center text-xs font-semibold hover:underline underline-offset-4 py-1"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4 py-2 px-3 min-h-[40px] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)] transition-colors"
                           style={{ color: themePalette.primary }}
                         >
                           Simpan ke Kalender →
@@ -893,7 +893,7 @@ export function InvitationPreviewCard({
                           href={googleMapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center text-xs font-semibold hover:underline underline-offset-4 py-1"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4 py-2 px-3 min-h-[40px] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)] transition-colors"
                           style={{ color: themePalette.primary }}
                         >
                           Buka Petunjuk Peta →
@@ -924,7 +924,7 @@ export function InvitationPreviewCard({
                           href={googleCalendarUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center text-xs font-semibold hover:underline underline-offset-4 py-1"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4 py-2 px-3 min-h-[40px] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)] transition-colors"
                           style={{ color: themePalette.primary }}
                         >
                           Google Calendar →
@@ -949,7 +949,7 @@ export function InvitationPreviewCard({
                           href={googleMapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center text-xs font-semibold hover:underline underline-offset-4 py-1"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4 py-2 px-3 min-h-[40px] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)] transition-colors"
                           style={{ color: themePalette.primary }}
                         >
                           Google Maps →
@@ -980,7 +980,7 @@ export function InvitationPreviewCard({
                         href={googleCalendarUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center text-xs font-semibold hover:underline underline-offset-4 py-1"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4 py-2 px-3 min-h-[40px] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)] transition-colors"
                         style={{ color: themePalette.primary }}
                       >
                         Simpan ke Google Calendar →
@@ -1005,7 +1005,7 @@ export function InvitationPreviewCard({
                         href={googleMapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center text-xs font-semibold hover:underline underline-offset-4 py-1"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline underline-offset-4 py-2 px-3 min-h-[40px] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)] transition-colors"
                         style={{ color: themePalette.primary }}
                       >
                         Buka di Google Maps →
@@ -1854,7 +1854,7 @@ export function InvitationPreviewCard({
                         role="tab"
                         aria-selected={festiveTab === "wishes"}
                         onClick={() => setFestiveTab("wishes")}
-                        className={`flex-1 py-1.5 px-3 rounded-full text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 ${
+                        className={`flex-1 py-2 px-3 min-h-[40px] rounded-full text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 ${
                           festiveTab === "wishes"
                             ? "bg-[var(--gl-surface)] text-[var(--gl-text)] border border-[var(--gl-border-card)]"
                             : "text-[var(--gl-text-secondary)] hover:text-[var(--gl-text)]"
@@ -1868,7 +1868,7 @@ export function InvitationPreviewCard({
                         role="tab"
                         aria-selected={festiveTab === "rsvp"}
                         onClick={() => setFestiveTab("rsvp")}
-                        className={`flex-1 py-1.5 px-3 rounded-full text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 ${
+                        className={`flex-1 py-2 px-3 min-h-[40px] rounded-full text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 ${
                           festiveTab === "rsvp"
                             ? "bg-[var(--gl-surface)] text-[var(--gl-text)] border border-[var(--gl-border-card)]"
                             : "text-[var(--gl-text-secondary)] hover:text-[var(--gl-text)]"
