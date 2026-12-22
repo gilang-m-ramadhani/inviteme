@@ -61,9 +61,13 @@ export interface GalleryPlaceholderItem {
   id: string;
   caption: string;
   aspectLabel: string;
+  /** URL foto opsional; data lama tanpa URL tetap kompatibel. */
+  imageUrl?: string;
 }
 
 export interface InvitationContentData {
+  /** URL foto sampul opsional; tidak wajib dan tidak mengubah data lama. */
+  coverPhotoUrl?: string;
   hostPrimary: string;
   hostSecondary: string;
   hostParentsPrimary: string;

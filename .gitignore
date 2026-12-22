@@ -14,6 +14,8 @@
 .DS_Store
 *.pem
 .taste-skill/
+/template-kit/
+/InviteMe-Premium-Renderer-v2/
 
 # debug
 npm-debug.log*
