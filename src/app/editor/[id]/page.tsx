@@ -214,9 +214,9 @@ export default function EditorPage({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8">
       {/* Top Editor Header */}
-      <div className="gl-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="gl-card p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <span
@@ -304,7 +304,7 @@ export default function EditorPage({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Form Controls */}
         <div
-          className={`lg:col-span-5 gl-card p-5 space-y-6 ${
+          className={`lg:col-span-5 gl-card p-6 space-y-6 ${
             mobilePane === "preview" ? "hidden lg:block" : ""
           }`}
         >
@@ -885,7 +885,7 @@ export default function EditorPage({
               id="editor-panel-pengaturan"
               role="tabpanel"
               aria-labelledby="editor-tab-pengaturan"
-              className="space-y-5"
+              className="space-y-6"
             >
               <div className="space-y-2">
                 <label
@@ -1100,7 +1100,7 @@ export default function EditorPage({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="gl-card-elevated max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 space-y-5"
+            className="gl-card-elevated max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 space-y-6"
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--gl-border-card)] pb-3">
               <div>

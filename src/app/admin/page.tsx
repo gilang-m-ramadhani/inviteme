@@ -164,7 +164,7 @@ export default function AdminDashboardPage() {
   if (require2faLock) {
     return (
       <div className="max-w-md mx-auto px-4 py-16">
-        <div className="gl-card p-6 sm:p-8 space-y-5">
+        <div className="gl-card p-6 sm:p-8 space-y-6">
           <span className="gl-status-chip gl-status-warn">
             Keamanan Super Admin
           </span>
@@ -237,7 +237,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8">
       {/* Top Operational Header */}
       <div className="gl-card p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
@@ -433,7 +433,7 @@ export default function AdminDashboardPage() {
                   )}
                 </div>
 
-                <div className="py-4 lg:py-0 lg:px-5 space-y-3">
+                <div className="py-4 lg:py-0 lg:px-6 space-y-3">
                   <div className="flex items-center justify-between">
                     <strong className="text-sm font-serif-heading">
                       Laporan Konten Masuk
@@ -830,7 +830,7 @@ export default function AdminDashboardPage() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {reports.map((rep) => (
-                  <div key={rep.id} className="gl-card p-5 space-y-3">
+                  <div key={rep.id} className="gl-card p-6 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono-code text-xs font-semibold">
                         {rep.id} — /{rep.invitationSlug}
@@ -896,7 +896,7 @@ export default function AdminDashboardPage() {
                     (w) => w.invitationId === inv.id
                   );
                   return (
-                    <div key={inv.id} className="gl-card p-5 space-y-3">
+                    <div key={inv.id} className="gl-card p-6 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">

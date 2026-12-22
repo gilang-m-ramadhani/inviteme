@@ -1160,7 +1160,7 @@ export function InvitationPreviewCard({
     >
       {/* Top Header */}
       <div
-        className="border-b border-[var(--gl-border-card)] px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+        className="border-b border-[var(--gl-border-card)] px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
         style={{ backgroundColor: themePalette.canvasBg }}
       >
         <div className="flex items-center gap-2.5">
@@ -1202,7 +1202,7 @@ export function InvitationPreviewCard({
       {/* Personalized Guest Cover Gate */}
       {showCoverGate ? (
         <div
-          className="p-8 sm:p-12 text-center space-y-5"
+          className="p-8 sm:p-12 text-center space-y-6"
           style={{ backgroundColor: themePalette.canvasBg }}
         >
           <div className="max-w-sm mx-auto">
@@ -1245,7 +1245,7 @@ export function InvitationPreviewCard({
       ) : (
         <div
           className={`${
-            compactMode ? "p-5 space-y-4" : "p-6 sm:p-10 space-y-8"
+            compactMode ? "p-6 space-y-4" : "p-6 sm:p-8 space-y-8"
           }`}
         >
           {/* Main Invitation Header — Theme-Specific Composition */}
@@ -2543,7 +2543,7 @@ export function InvitationPreviewCard({
 
                   {/* View 1: Wishes / Doa */}
                   {data.enableWishes && (!data.enableRsvp || festiveTab === "wishes") && (
-                    <section aria-labelledby={`wishes-heading-${slug}`} className="max-w-xl mx-auto space-y-5 text-center sm:text-left">
+                    <section aria-labelledby={`wishes-heading-${slug}`} className="max-w-xl mx-auto space-y-6 text-center sm:text-left">
                       <div className="text-center space-y-1">
                         <h2 id={`wishes-heading-${slug}`} className="font-serif-heading text-xl font-bold text-[var(--gl-text)]">
                           Kirimkan Doa &amp; Ucapan Ceria
@@ -2641,7 +2641,7 @@ export function InvitationPreviewCard({
 
                   {/* View 2: RSVP */}
                   {data.enableRsvp && (!data.enableWishes || festiveTab === "rsvp") && (
-                    <section aria-labelledby={`rsvp-heading-${slug}`} className="max-w-xl mx-auto space-y-5 text-center sm:text-left">
+                    <section aria-labelledby={`rsvp-heading-${slug}`} className="max-w-xl mx-auto space-y-6 text-center sm:text-left">
                       <div className="text-center space-y-1">
                         <h2 id={`rsvp-heading-${slug}`} className="font-serif-heading text-xl font-bold text-[var(--gl-text)]">
                           Konfirmasi Kehadiran Pesta
@@ -2758,9 +2758,9 @@ export function InvitationPreviewCard({
 
             // Default: Regal Heirloom (Ceremonial Sequential Ledger)
             return (
-              <div className="pt-8 border-t border-[var(--gl-border-card)] space-y-10">
+              <div className="pt-8 border-t border-[var(--gl-border-card)] space-y-12">
                 {data.enableRsvp && (
-                  <section aria-labelledby={`rsvp-heading-${slug}`} className="max-w-xl mx-auto space-y-5 text-center">
+                  <section aria-labelledby={`rsvp-heading-${slug}`} className="max-w-xl mx-auto space-y-6 text-center">
                     <div className="space-y-1.5">
                       <div className="inline-flex items-center justify-center gap-2 mb-1">
                         <TemplateBotanicalMotif componentKey={template.componentKey} accentHex={themePalette.primary} />

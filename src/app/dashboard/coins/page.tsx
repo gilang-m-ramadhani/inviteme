@@ -151,7 +151,7 @@ function CoinsDashboardContent() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-10">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-12">
       {/* Header & Current Balance Summary */}
       <div className="gl-card p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-1.5">
@@ -166,7 +166,7 @@ function CoinsDashboardContent() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5 shrink-0">
+        <div className="flex flex-wrap items-center gap-6 shrink-0">
           <div className="border-t sm:border-t-0 sm:border-l border-[var(--gl-border-card)] pt-4 sm:pt-0 sm:pl-6">
             <span className="block text-xs text-[var(--gl-text-secondary)]">
               Saldo Koin Aktif
@@ -229,7 +229,7 @@ function CoinsDashboardContent() {
           <h2 className="font-serif-heading text-xl font-bold text-[var(--gl-text)]">
             1. Pilih Paket Koin
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {activePackages.map((pkg) => {
               const selected = selectedPkg?.id === pkg.id;
               return (
@@ -238,7 +238,7 @@ function CoinsDashboardContent() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setSelectedPkgId(pkg.id)}
-                  className={`gl-card text-left p-5 cursor-pointer transition-colors ${
+                  className={`gl-card text-left p-6 cursor-pointer transition-colors ${
                     selected
                       ? "bg-[var(--gl-primary-soft)] border-2 border-[var(--gl-primary)]"
                       : ""
@@ -272,7 +272,7 @@ function CoinsDashboardContent() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 gl-card p-6 space-y-5">
+        <div className="lg:col-span-5 gl-card p-6 space-y-6">
           <h2 className="font-serif-heading text-xl font-bold text-[var(--gl-text)]">
             2. Metode Pembayaran
           </h2>

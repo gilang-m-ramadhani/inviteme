@@ -39,7 +39,7 @@ export function Footer() {
   }
 
   return (
-    <footer className="border-t border-[var(--gl-border-card)] bg-[var(--gl-surface)] mt-20">
+    <footer className="border-t border-[var(--gl-border-card)] bg-[var(--gl-surface)] mt-16 md:mt-24">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           <div className="md:col-span-6 space-y-3">
@@ -57,7 +57,7 @@ export function Footer() {
             <p className="text-sm text-[var(--gl-text-secondary)] max-w-md leading-relaxed">
               Undangan digital untuk pernikahan, ulang tahun, aqiqah, wisuda, dan acara kolega. Setiap akun mendapatkan {settings.defaultFreeQuota} kuota undangan gratis dengan draf yang tersimpan otomatis.
             </p>
-            <div className="flex flex-wrap gap-5 pt-2 text-sm text-[var(--gl-text-secondary)]">
+            <div className="flex flex-wrap gap-6 pt-2 text-sm text-[var(--gl-text-secondary)]">
               <Link href="/" className="hover:text-[var(--gl-text)] hover:underline underline-offset-4">
                 Katalog Template
               </Link>

@@ -152,8 +152,8 @@ export default function HomePage() {
   return (
     <div className="space-y-16 md:space-y-24 pb-8">
       {/* Section 1: Hero */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 md:pt-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 md:pt-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="font-serif-heading text-display-gl text-[var(--gl-text)]">
               Undangan Digital yang Tenang dan Rapi, Bayar Hanya Saat Siap Dibagikan
@@ -386,7 +386,7 @@ export default function HomePage() {
               return (
                 <div
                   key={tpl.id}
-                  className="gl-card p-5 flex flex-col justify-between space-y-5"
+                  className="gl-card p-6 flex flex-col justify-between space-y-6"
                   style={{
                     borderTopColor: pal.primary,
                     borderTopWidth: "3px",
@@ -513,7 +513,7 @@ export default function HomePage() {
           ].map((item) => (
             <div
               key={item.step}
-              className="gl-card p-5 flex flex-col justify-between space-y-4"
+              className="gl-card p-6 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-2">
                 <span className="text-xs font-semibold text-[var(--gl-primary-text)]">
@@ -539,7 +539,7 @@ export default function HomePage() {
       {/* Section 4: Coin Packages & Cost Calculator */}
       <section
         id="paket-koin"
-        className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10"
+        className="max-w-6xl mx-auto px-4 sm:px-6 space-y-12"
       >
         <div className="max-w-xl space-y-2">
           <h2 className="font-serif-heading text-headline-gl text-[var(--gl-text)]">
@@ -556,7 +556,7 @@ export default function HomePage() {
             .map((pkg) => (
               <div
                 key={pkg.id}
-                className="gl-card p-6 flex flex-col justify-between space-y-5"
+                className="gl-card p-6 flex flex-col justify-between space-y-6"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
@@ -599,7 +599,7 @@ export default function HomePage() {
 
         {/* Interactive Coin Cost Simulator */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-6 gl-card p-6 space-y-5">
+          <div className="lg:col-span-6 gl-card p-6 space-y-6">
             <div>
               <h3 className="font-serif-heading text-lg font-bold text-[var(--gl-text)]">
                 Kalkulator Kebutuhan Koin
@@ -785,7 +785,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
                   aria-expanded={isOpen}
-                  className="w-full text-left px-5 py-4 min-h-[52px] flex items-center justify-between gap-4 font-serif-heading text-base font-bold text-[var(--gl-text)] hover:bg-[var(--gl-bg)] cursor-pointer transition-colors"
+                  className="w-full text-left px-6 py-4 min-h-[52px] flex items-center justify-between gap-4 font-serif-heading text-base font-bold text-[var(--gl-text)] hover:bg-[var(--gl-bg)] cursor-pointer transition-colors"
                 >
                   <span>{faq.q}</span>
                   <span className="text-xs font-sans font-medium text-[var(--gl-primary-text)] shrink-0">
@@ -793,7 +793,7 @@ export default function HomePage() {
                   </span>
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-4 pt-2 text-sm text-[var(--gl-text-secondary)] border-t border-[var(--gl-border-card)] bg-[var(--gl-bg)] leading-relaxed">
+                  <div className="px-6 pb-4 pt-2 text-sm text-[var(--gl-text-secondary)] border-t border-[var(--gl-border-card)] bg-[var(--gl-bg)] leading-relaxed">
                     <p className="max-w-[60ch]">{faq.a}</p>
                   </div>
                 )}
@@ -815,7 +815,7 @@ export default function HomePage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[var(--gl-surface)] border border-[var(--gl-border-card)] rounded-xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4"
+            className="bg-[var(--gl-surface)] border border-[var(--gl-border-card)] rounded-xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto p-6 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--gl-border-card)] pb-3">
               <div>

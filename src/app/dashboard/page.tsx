@@ -129,7 +129,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-5 shrink-0">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-6 shrink-0">
           <div className="border-t sm:border-t-0 sm:border-l border-[var(--gl-border-card)] pt-4 sm:pt-0 sm:pl-6 text-xs space-y-1.5 min-w-[180px]">
             <div className="flex items-center justify-between gap-4">
               <span className="text-[var(--gl-text-secondary)]">
@@ -239,7 +239,7 @@ export default function DashboardPage() {
         errorDescription="Terjadi kendala saat mengambil data undangan. Silakan muat ulang tampilan."
         isDataEmpty={userInvitations.length === 0}
       >
-        <div className="space-y-5">
+        <div className="space-y-6">
           {userInvitations.map((inv) => {
             const tpl =
               templates.find((t) => t.id === inv.templateId) || templates[0];
@@ -262,7 +262,7 @@ export default function DashboardPage() {
             }. Silakan buka undangan digital kami di: ${shareUrl}`;
 
             return (
-              <div key={inv.id} className="gl-card p-6 space-y-5">
+              <div key={inv.id} className="gl-card p-6 space-y-6">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 border-b border-[var(--gl-border-card)] pb-4">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">

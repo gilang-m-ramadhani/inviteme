@@ -195,7 +195,7 @@ export function GuestBlastDrawer({
         className="gl-card-elevated w-full max-w-3xl max-h-[90dvh] flex flex-col p-0 overflow-hidden"
       >
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-[var(--gl-border-card)] flex items-start justify-between gap-4">
+        <div className="p-6 border-b border-[var(--gl-border-card)] flex items-start justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs font-medium text-[var(--gl-text-secondary)]">
               Generator Kirim Massal WhatsApp
@@ -221,7 +221,7 @@ export function GuestBlastDrawer({
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+        <div className="p-6 overflow-y-auto space-y-6 flex-1">
           {/* Bulk Input */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">

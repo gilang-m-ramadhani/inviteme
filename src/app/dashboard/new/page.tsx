@@ -102,7 +102,7 @@ export default function NewInvitationPage() {
 
       {/* Custom Title + Selected Template Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 gl-card p-5 space-y-5">
+        <div className="lg:col-span-7 gl-card p-6 space-y-6">
           <div>
             <label
               htmlFor="new-inv-title"
@@ -149,7 +149,7 @@ export default function NewInvitationPage() {
         </div>
 
         {/* Selected Template Summary */}
-        <div className="lg:col-span-5 gl-card p-5 space-y-4">
+        <div className="lg:col-span-5 gl-card p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--gl-text-secondary)]">
               Template Dipilih
@@ -228,7 +228,7 @@ export default function NewInvitationPage() {
             return (
               <div
                 key={tpl.id}
-                className={`gl-card p-5 flex flex-col justify-between space-y-4 ${
+                className={`gl-card p-6 flex flex-col justify-between space-y-4 ${
                   isSelected ? "border-[var(--gl-primary)]" : ""
                 }`}
                 style={{

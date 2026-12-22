@@ -89,7 +89,7 @@ function PublicInvitationContent({ slug }: { slug: string }) {
     : [];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 md:py-10 space-y-6">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 md:py-12 space-y-6">
       <h1 className="sr-only">{activeData.eventTitle}</h1>
 
       {(isOwner || isTemplatePreview) && (
