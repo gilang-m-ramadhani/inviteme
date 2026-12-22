@@ -89,7 +89,7 @@ export default function HomePage() {
   const heroTemplate =
     activeTemplates.find((t) => t.id === heroTemplateId) || activeTemplates[0];
 
-  const handleUseTemplate = (templateId: string) => {
+  const handleUseTemplate = async (templateId: string) => {
     if (!currentUser) {
       router.push(
         `/login?next=${encodeURIComponent(
@@ -98,9 +98,9 @@ export default function HomePage() {
       );
       return;
     }
-    const created = createDraftInvitation(templateId);
-    if (created) {
-      router.push(`/editor/${created.id}`);
+    const res = await createDraftInvitation(templateId);
+    if (res.ok && res.invitation) {
+      router.push(`/editor/${res.invitation.id}`);
     }
   };
 

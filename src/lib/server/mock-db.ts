@@ -1,6 +1,8 @@
 // src/lib/server/mock-db.ts
 // In-Memory Data Store & Business Logic Engine conforming to DATABASE.md and PRD v1.0
 
+import fs from 'fs';
+import path from 'path';
 import {
   AccountStatus,
   AdminRole,
@@ -15,6 +17,7 @@ import {
   TemplateTier,
 } from '@/types/database';
 import { slugify, isSlugReserved } from './slug';
+import { hashPassword, verifyPassword } from './session';
 import {
   INITIAL_APP_SETTINGS,
   INITIAL_AUDIT_LOGS,
@@ -71,11 +74,80 @@ class MockDatabase {
   private auditLogs: AuditRow[] = [];
   private settings: Map<string, unknown> = new Map();
   private views: Map<string, number> = new Map(); // invitationId -> views
+  private passwordHashes: Map<string, string> = new Map(); // userId -> scrypt hash
   private ledgerSeq = 1000;
   private auditSeq = 100;
+  private lastLoadedMtimeMs = 0;
+  private readonly storePath = path.join(process.cwd(), '.inviteme-store.json');
 
   constructor() {
     this.seed();
+    this.loadFromDisk();
+  }
+
+  private persist() {
+    try {
+      const snapshot = {
+        profiles: Array.from(this.profiles.entries()),
+        wallets: Array.from(this.wallets.entries()),
+        adminUsers: Array.from(this.adminUsers.entries()),
+        invitations: Array.from(this.invitations.entries()),
+        rsvps: this.rsvps,
+        wishes: this.wishes,
+        orders: Array.from(this.orders.entries()),
+        ledger: this.ledger,
+        reports: Array.from(this.reports.entries()),
+        refunds: Array.from(this.refunds.entries()),
+        auditLogs: this.auditLogs,
+        settings: Array.from(this.settings.entries()),
+        views: Array.from(this.views.entries()),
+        passwordHashes: Array.from(this.passwordHashes.entries()),
+        ledgerSeq: this.ledgerSeq,
+        auditSeq: this.auditSeq,
+      };
+      const tmpPath = `${this.storePath}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(snapshot), 'utf8');
+      fs.renameSync(tmpPath, this.storePath);
+      this.lastLoadedMtimeMs = fs.statSync(this.storePath).mtimeMs;
+    } catch {
+      // Non-fatal in read-only serverless environments
+    }
+  }
+
+  private loadFromDisk() {
+    try {
+      if (!fs.existsSync(this.storePath)) {
+        this.persist();
+        return;
+      }
+      const stat = fs.statSync(this.storePath);
+      if (stat.mtimeMs <= this.lastLoadedMtimeMs) return;
+      const raw = fs.readFileSync(this.storePath, 'utf8');
+      const snap = JSON.parse(raw);
+      if (Array.isArray(snap.profiles)) this.profiles = new Map(snap.profiles);
+      if (Array.isArray(snap.wallets)) this.wallets = new Map(snap.wallets);
+      if (Array.isArray(snap.adminUsers)) this.adminUsers = new Map(snap.adminUsers);
+      if (Array.isArray(snap.invitations)) this.invitations = new Map(snap.invitations);
+      if (Array.isArray(snap.rsvps)) this.rsvps = snap.rsvps;
+      if (Array.isArray(snap.wishes)) this.wishes = snap.wishes;
+      if (Array.isArray(snap.orders)) this.orders = new Map(snap.orders);
+      if (Array.isArray(snap.ledger)) this.ledger = snap.ledger;
+      if (Array.isArray(snap.reports)) this.reports = new Map(snap.reports);
+      if (Array.isArray(snap.refunds)) this.refunds = new Map(snap.refunds);
+      if (Array.isArray(snap.auditLogs)) this.auditLogs = snap.auditLogs;
+      if (Array.isArray(snap.settings)) this.settings = new Map(snap.settings);
+      if (Array.isArray(snap.views)) this.views = new Map(snap.views);
+      if (Array.isArray(snap.passwordHashes)) this.passwordHashes = new Map(snap.passwordHashes);
+      if (typeof snap.ledgerSeq === 'number') this.ledgerSeq = snap.ledgerSeq;
+      if (typeof snap.auditSeq === 'number') this.auditSeq = snap.auditSeq;
+      this.lastLoadedMtimeMs = stat.mtimeMs;
+    } catch {
+      // Ignore corrupt/missing store file
+    }
+  }
+
+  private reloadIfChanged() {
+    this.loadFromDisk();
   }
 
   private seed() {
@@ -105,6 +177,7 @@ class MockDatabase {
       if (u.role === 'super_admin') {
         this.adminUsers.set(u.id, 'super_admin');
       }
+      this.passwordHashes.set(u.id, hashPassword('rahasia123'));
     });
 
     // 3. Templates
@@ -340,12 +413,103 @@ class MockDatabase {
     };
   }
 
-  // --- Profile & Wallet ---
+  // --- Profile, Auth & Wallet ---
+  public registerUser(
+    email: string,
+    password: string,
+    fullName: string,
+    externalUserId?: string
+  ): { ok: boolean; profile?: ProfileRow; error?: string; message?: string } {
+    this.reloadIfChanged();
+    const normalized = email.trim().toLowerCase();
+    const existing = Array.from(this.profiles.values()).find(
+      (p) => (p.email || '').toLowerCase() === normalized
+    );
+    if (existing) {
+      return {
+        ok: false,
+        error: 'email_exists',
+        message: 'Alamat email ini sudah terdaftar. Silakan masuk ke akun Anda.',
+      };
+    }
+
+    const now = new Date().toISOString();
+    const id = externalUserId || `usr-${Date.now()}`;
+    const profile: ProfileRow = {
+      id,
+      email: normalized,
+      full_name: fullName.trim(),
+      phone: null,
+      avatar_url: null,
+      status: 'active',
+      suspended_reason: null,
+      suspended_at: null,
+      free_quota_used: 0,
+      signup_ip_hash: null,
+      device_hash: null,
+      created_at: now,
+      updated_at: now,
+    };
+
+    this.profiles.set(id, profile);
+    this.wallets.set(id, { user_id: id, balance: 0, updated_at: now });
+    this.passwordHashes.set(id, hashPassword(password));
+    this.persist();
+    return { ok: true, profile };
+  }
+
+  public authenticateUser(
+    email: string,
+    password: string
+  ): { ok: boolean; profile?: ProfileRow; error?: string; message?: string } {
+    this.reloadIfChanged();
+    const normalized = email.trim().toLowerCase();
+    const profile = Array.from(this.profiles.values()).find(
+      (p) => (p.email || '').toLowerCase() === normalized
+    );
+    if (!profile) {
+      return {
+        ok: false,
+        error: 'invalid_credentials',
+        message: 'Email atau kata sandi tidak sesuai.',
+      };
+    }
+    if (profile.status === 'suspended') {
+      return {
+        ok: false,
+        error: 'suspended',
+        message: 'Akun Anda sedang ditangguhkan. Hubungi dukungan untuk informasi lebih lanjut.',
+      };
+    }
+    const storedHash = this.passwordHashes.get(profile.id);
+    if (!storedHash || !verifyPassword(password, storedHash)) {
+      return {
+        ok: false,
+        error: 'invalid_credentials',
+        message: 'Email atau kata sandi tidak sesuai.',
+      };
+    }
+    return { ok: true, profile };
+  }
+
   public async getProfile(userId: string): Promise<ProfileRow | null> {
+    this.reloadIfChanged();
     return this.profiles.get(userId) || null;
   }
 
+  public getWallet(userId: string): WalletRow {
+    this.reloadIfChanged();
+    return (
+      this.wallets.get(userId) || {
+        user_id: userId,
+        balance: 0,
+        updated_at: new Date().toISOString(),
+      }
+    );
+  }
+
   public async getWalletBalance(userId: string): Promise<number> {
+    this.reloadIfChanged();
     const w = this.wallets.get(userId);
     return w ? w.balance : 0;
   }
@@ -499,6 +663,7 @@ class MockDatabase {
   }
 
   public getInvitationById(id: string) {
+    this.reloadIfChanged();
     return this.invitations.get(id) || null;
   }
 
@@ -557,6 +722,7 @@ class MockDatabase {
     };
 
     this.invitations.set(id, newInv);
+    this.persist();
     return { ok: true, invitation: newInv };
   }
 
@@ -610,6 +776,7 @@ class MockDatabase {
     };
 
     this.invitations.set(invitationId, updated);
+    this.persist();
     return { ok: true, invitation: updated };
   }
 
@@ -741,6 +908,7 @@ class MockDatabase {
     };
 
     this.invitations.set(invitationId, publishedInv);
+    this.persist();
     return { ok: true, invitation: publishedInv };
   }
 
@@ -778,11 +946,13 @@ class MockDatabase {
     };
 
     this.invitations.set(invitationId, updated);
+    this.persist();
     return { ok: true, invitation: updated };
   }
 
   // --- Public View, RSVP, Wishes ---
   public getPublicInvitation(slug: string) {
+    this.reloadIfChanged();
     const inv = Array.from(this.invitations.values()).find((i) => i.slug === slug);
     if (!inv) return null;
     if (inv.status !== 'published' && inv.status !== 'ended') return null;
@@ -822,6 +992,7 @@ class MockDatabase {
         guest_count: resolvedCount,
         created_at: new Date().toISOString(),
       };
+      this.persist();
       return { ok: true, rsvp: this.rsvps[existingIndex], action: 'updated' };
     }
 
@@ -837,6 +1008,7 @@ class MockDatabase {
     };
 
     this.rsvps.unshift(newRsvp);
+    this.persist();
     return { ok: true, rsvp: newRsvp, action: 'created' };
   }
 
@@ -857,6 +1029,7 @@ class MockDatabase {
     };
 
     this.wishes.unshift(newWish);
+    this.persist();
     return { ok: true, wish: newWish };
   }
 

@@ -13,19 +13,20 @@ function RegisterContent() {
     nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
       ? nextPath
       : "/dashboard";
-  const { loginWithEmail, settings } = useInvitme();
+  const { registerWithEmail, settings } = useInvitme();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [agreeTerms, setAgreeTerms] = useState(true);
+  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     text: string;
   } | null>(null);
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreeTerms) {
       setFeedback({
@@ -41,10 +42,13 @@ function RegisterContent() {
       });
       return;
     }
-    const res = loginWithEmail(email, fullName);
+    setSubmitting(true);
+    setFeedback(null);
+    const res = await registerWithEmail(email, password, fullName);
+    setSubmitting(false);
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setTimeout(() => router.push(safeNext), 500);
+      setTimeout(() => router.push(safeNext), 300);
     }
   };
 
@@ -195,8 +199,12 @@ function RegisterContent() {
             </p>
           )}
 
-          <button type="submit" className="gl-btn-primary text-sm w-full">
-            Daftar &amp; Masuk ke Dashboard
+          <button
+            type="submit"
+            disabled={submitting}
+            className="gl-btn-primary text-sm w-full"
+          >
+            {submitting ? "Mendaftarkan..." : "Daftar & Masuk ke Dashboard"}
           </button>
         </form>
 

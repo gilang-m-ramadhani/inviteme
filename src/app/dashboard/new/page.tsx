@@ -84,10 +84,18 @@ function NewInvitationContent() {
     );
   }
 
-  const handleCreateDraft = (tplId: string) => {
-    const inv = createDraftInvitation(tplId, customTitle);
-    if (inv) {
-      router.push(`/editor/${inv.id}`);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const handleCreateDraft = async (tplId: string) => {
+    setCreating(true);
+    setCreateError(null);
+    const res = await createDraftInvitation(tplId, customTitle);
+    setCreating(false);
+    if (res.ok && res.invitation) {
+      router.push(`/editor/${res.invitation.id}`);
+    } else {
+      setCreateError(res.message);
     }
   };
 
@@ -199,13 +207,22 @@ function NewInvitationContent() {
               </div>
             </div>
           )}
+          {createError && (
+            <p
+              role="alert"
+              className="text-xs font-medium text-[var(--gl-chip-error-text)]"
+            >
+              {createError}
+            </p>
+          )}
+
           <button
             type="button"
-            disabled={settings.maintenanceMode}
+            disabled={settings.maintenanceMode || creating}
             onClick={() => handleCreateDraft(selectedTemplate.id)}
             className="gl-btn-primary text-sm w-full"
           >
-            Lanjut ke Editor
+            {creating ? "Menyiapkan Editor..." : "Lanjut ke Editor"}
           </button>
         </div>
       </div>

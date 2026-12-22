@@ -503,6 +503,7 @@ CREATE OR REPLACE FUNCTION apply_coin_ledger(
 )
 RETURNS INT
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_current_balance INT;
@@ -553,6 +554,7 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION publish_invitation(p_invitation_id UUID)
 RETURNS JSONB
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_inv RECORD;
@@ -566,6 +568,8 @@ DECLARE
     v_active_days INT;
     v_expiry TIMESTAMPTZ;
     v_idempotency TEXT;
+    v_jwt_role TEXT := current_setting('request.jwt.claim.role', true);
+    v_jwt_sub TEXT := current_setting('request.jwt.claim.sub', true);
 BEGIN
     -- Maintenance check
     IF get_setting_bool('maintenance_mode', FALSE) THEN
@@ -576,6 +580,11 @@ BEGIN
     SELECT * INTO v_inv FROM invitations WHERE id = p_invitation_id FOR UPDATE;
     IF v_inv IS NULL THEN
         RAISE EXCEPTION 'invitation_not_found';
+    END IF;
+
+    -- Ownership check when invoked via authenticated JWT (bypassed for service_role)
+    IF COALESCE(v_jwt_role, '') <> 'service_role' AND v_jwt_sub IS NOT NULL AND v_inv.user_id::text <> v_jwt_sub THEN
+        RAISE EXCEPTION 'forbidden';
     END IF;
 
     IF v_inv.status <> 'draft' THEN
@@ -671,6 +680,7 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION extend_invitation(p_invitation_id UUID, p_request_id UUID)
 RETURNS JSONB
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_inv RECORD;
@@ -679,10 +689,17 @@ DECLARE
     v_base_time TIMESTAMPTZ;
     v_next_expiry TIMESTAMPTZ;
     v_idempotency TEXT;
+    v_jwt_role TEXT := current_setting('request.jwt.claim.role', true);
+    v_jwt_sub TEXT := current_setting('request.jwt.claim.sub', true);
 BEGIN
     SELECT * INTO v_inv FROM invitations WHERE id = p_invitation_id FOR UPDATE;
     IF v_inv IS NULL THEN
         RAISE EXCEPTION 'invitation_not_found';
+    END IF;
+
+    -- Ownership check when invoked via authenticated JWT (bypassed for service_role)
+    IF COALESCE(v_jwt_role, '') <> 'service_role' AND v_jwt_sub IS NOT NULL AND v_inv.user_id::text <> v_jwt_sub THEN
+        RAISE EXCEPTION 'forbidden';
     END IF;
 
     v_cost := get_setting_int('coin_cost_extension', 2);
@@ -728,6 +745,7 @@ CREATE OR REPLACE FUNCTION process_paid_order(
 )
 RETURNS JSONB
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_ord RECORD;
@@ -784,6 +802,7 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION expire_invitations()
 RETURNS JSONB
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_ended_count INT := 0;
@@ -827,6 +846,38 @@ BEGIN
     );
 END;
 $$ LANGUAGE plpgsql;
+
+-- 6.6 Explicit Least-Privilege Function ACLs (C04 Hardening)
+REVOKE ALL ON FUNCTION apply_coin_ledger(UUID, ledger_type, INT, TEXT, UUID, UUID, TEXT, UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION publish_invitation(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION extend_invitation(UUID, UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION process_paid_order(UUID, TEXT, TIMESTAMPTZ) FROM PUBLIC;
+REVOKE ALL ON FUNCTION expire_invitations() FROM PUBLIC;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        REVOKE ALL ON FUNCTION apply_coin_ledger(UUID, ledger_type, INT, TEXT, UUID, UUID, TEXT, UUID) FROM anon;
+        REVOKE ALL ON FUNCTION publish_invitation(UUID) FROM anon;
+        REVOKE ALL ON FUNCTION extend_invitation(UUID, UUID) FROM anon;
+        REVOKE ALL ON FUNCTION process_paid_order(UUID, TEXT, TIMESTAMPTZ) FROM anon;
+        REVOKE ALL ON FUNCTION expire_invitations() FROM anon;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        REVOKE ALL ON FUNCTION apply_coin_ledger(UUID, ledger_type, INT, TEXT, UUID, UUID, TEXT, UUID) FROM authenticated;
+        REVOKE ALL ON FUNCTION process_paid_order(UUID, TEXT, TIMESTAMPTZ) FROM authenticated;
+        REVOKE ALL ON FUNCTION expire_invitations() FROM authenticated;
+        GRANT EXECUTE ON FUNCTION publish_invitation(UUID) TO authenticated;
+        GRANT EXECUTE ON FUNCTION extend_invitation(UUID, UUID) TO authenticated;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+        GRANT EXECUTE ON FUNCTION apply_coin_ledger(UUID, ledger_type, INT, TEXT, UUID, UUID, TEXT, UUID) TO service_role;
+        GRANT EXECUTE ON FUNCTION publish_invitation(UUID) TO service_role;
+        GRANT EXECUTE ON FUNCTION extend_invitation(UUID, UUID) TO service_role;
+        GRANT EXECUTE ON FUNCTION process_paid_order(UUID, TEXT, TIMESTAMPTZ) TO service_role;
+        GRANT EXECUTE ON FUNCTION expire_invitations() TO service_role;
+    END IF;
+END $$;
 
 -- 7. VIEWS
 

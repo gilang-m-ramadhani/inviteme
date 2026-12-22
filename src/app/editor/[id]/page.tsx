@@ -58,6 +58,7 @@ export default function EditorPage({
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [blastDrawerOpen, setBlastDrawerOpen] = useState(false);
   const [publishResult, setPublishResult] = useState<{
     ok: boolean;
@@ -1483,13 +1484,19 @@ export default function EditorPage({
               ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    const res = publishInvitation(invitation.id);
+                  disabled={publishing}
+                  onClick={async () => {
+                    setPublishing(true);
+                    setPublishResult(null);
+                    const res = await publishInvitation(invitation.id);
+                    setPublishing(false);
                     setPublishResult(res);
                   }}
                   className="gl-btn-primary text-sm w-full"
                 >
-                  Konfirmasi &amp; Terbitkan Undangan
+                  {publishing
+                    ? "Menerbitkan ke Server..."
+                    : "Konfirmasi & Terbitkan Undangan"}
                 </button>
               )}
             </div>

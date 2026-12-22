@@ -16,6 +16,8 @@
 .taste-skill/
 /template-kit/
 /InviteMe-Premium-Renderer-v2/
+.inviteme-store.json
+.inviteme-store.json.tmp
 
 # debug
 npm-debug.log*

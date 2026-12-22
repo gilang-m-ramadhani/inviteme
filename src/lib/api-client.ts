@@ -27,6 +27,7 @@ async function request<T>(
   try {
     const res = await fetch(endpoint, {
       ...options,
+      credentials: 'include',
       headers,
     });
     const data: ApiResponse<T> = await res.json();
@@ -41,6 +42,54 @@ async function request<T>(
 }
 
 export const apiClient = {
+  // Authentication (Server Session)
+  auth: {
+    me: () =>
+      request<{
+        user: {
+          id: string;
+          email: string;
+          name: string;
+          role: 'user' | 'super_admin';
+          freeQuotaUsed: number;
+          isSuspended: boolean;
+        } | null;
+        wallet: { coinBalance: number; freeQuotaUsed: number } | null;
+      }>('/api/auth/me', { method: 'GET' }),
+    login: (email: string, password: string) =>
+      request<{
+        user: {
+          id: string;
+          email: string;
+          name: string;
+          role: 'user' | 'super_admin';
+          freeQuotaUsed: number;
+          isSuspended: boolean;
+          createdAt: string;
+        };
+      }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      }),
+    register: (email: string, password: string, fullName: string) =>
+      request<{
+        user: {
+          id: string;
+          email: string;
+          name: string;
+          role: 'user' | 'super_admin';
+          freeQuotaUsed: number;
+          isSuspended: boolean;
+          createdAt: string;
+        };
+      }>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, fullName }),
+      }),
+    logout: () =>
+      request<{ loggedOut: boolean }>('/api/auth/logout', { method: 'POST' }),
+  },
+
   // Public
   public: {
     getSettings: () => request<Record<string, unknown>>('/api/settings/public'),

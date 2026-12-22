@@ -56,9 +56,18 @@ interface InvitmeContextValue {
   clearStorageError: () => void;
   users: UserProfile[];
   currentUser: UserProfile | null;
+  authLoading: boolean;
   switchUser: (userId: string) => void;
-  loginWithEmail: (email: string, name?: string) => { ok: boolean; message: string };
-  logout: () => void;
+  loginWithEmail: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; message: string }>;
+  registerWithEmail: (
+    email: string,
+    password: string,
+    fullName: string
+  ) => Promise<{ ok: boolean; message: string }>;
+  logout: () => Promise<void>;
   admin2faVerified: boolean;
   verifyAdmin2fa: (totpCode: string) => boolean;
   templates: InvitationTemplate[];
@@ -79,7 +88,10 @@ interface InvitmeContextValue {
     available: boolean;
     suggestion: string;
   };
-  createDraftInvitation: (templateId: string, customTitle?: string) => Invitation | null;
+  createDraftInvitation: (
+    templateId: string,
+    customTitle?: string
+  ) => Promise<{ ok: boolean; invitation?: Invitation; message: string }>;
   duplicateInvitation: (invitationId: string) => Invitation | null;
   updateInvitationDraft: (
     invitationId: string,
@@ -91,11 +103,11 @@ interface InvitmeContextValue {
       data?: Partial<InvitationContentData>;
     }
   ) => { ok: boolean; message: string };
-  publishInvitation: (invitationId: string) => {
+  publishInvitation: (invitationId: string) => Promise<{
     ok: boolean;
     needsCoins: boolean;
     message: string;
-  };
+  }>;
   extendInvitation: (invitationId: string) => { ok: boolean; message: string };
   deleteInvitation: (invitationId: string) => { ok: boolean; message: string };
   createCoinOrder: (
@@ -206,7 +218,8 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [uiStateMode, setUiStateMode] = useState<UIStateMode>("normal");
   const [users, setUsers] = useState<UserProfile[]>(INITIAL_USERS);
-  const [currentUserId, setCurrentUserId] = useState<string>("usr-rina");
+  const [currentUserId, setCurrentUserId] = useState<string>("");
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [admin2faVerified, setAdmin2faVerified] = useState<boolean>(true);
   const [templates, setTemplates] = useState<InvitationTemplate[]>(INITIAL_TEMPLATES);
   const [invitations, setInvitations] = useState<Invitation[]>(INITIAL_INVITATIONS);
@@ -238,7 +251,6 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.users) setUsers(parsed.users);
-        if (parsed.currentUserId !== undefined) setCurrentUserId(parsed.currentUserId);
         if (parsed.templates) setTemplates(parsed.templates);
         if (parsed.invitations) setInvitations(parsed.invitations);
         if (parsed.rsvps) setRsvps(parsed.rsvps);
@@ -255,6 +267,112 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage read errors in restricted environments.
     }
     setHydrated(true);
+
+    // Restore authenticated session strictly from server (HttpOnly cookie / Supabase)
+    apiClient.auth
+      .me()
+      .then(async (res) => {
+        if (res.ok && res.data?.user) {
+          const srvUser = res.data.user;
+          setUsers((prev) => {
+            const exists = prev.some((u) => u.id === srvUser.id);
+            const mapped: UserProfile = {
+              id: srvUser.id,
+              name: srvUser.name,
+              email: srvUser.email,
+              personaRole:
+                srvUser.role === "super_admin"
+                  ? "Super Admin"
+                  : "Pengguna Terdaftar",
+              role: srvUser.role,
+              emailVerified: true,
+              freeQuotaTotal: INITIAL_APP_SETTINGS.defaultFreeQuota,
+              freeQuotaUsed: srvUser.freeQuotaUsed,
+              isSuspended: srvUser.isSuspended,
+              riskFlags: [],
+              createdAt: new Date().toISOString(),
+            };
+            if (!exists) return [mapped, ...prev];
+            return prev.map((u) =>
+              u.id === srvUser.id
+                ? {
+                    ...u,
+                    name: srvUser.name,
+                    email: srvUser.email,
+                    role: srvUser.role,
+                    freeQuotaUsed: srvUser.freeQuotaUsed,
+                    isSuspended: srvUser.isSuspended,
+                  }
+                : u
+            );
+          });
+          setCurrentUserId(srvUser.id);
+
+          // Sync user's invitations from server so state survives reload & devices
+          const invRes = await apiClient.invitations.list();
+          if (invRes.ok && Array.isArray(invRes.data)) {
+            const serverRows = invRes.data as Array<{
+              id: string;
+              user_id: string;
+              template_id: string;
+              slug: string;
+              title: string;
+              event_date: string | null;
+              status: InvitationStatus;
+              published_at: string | null;
+              expires_at: string | null;
+              paid_with: string | null;
+              coins_spent: number;
+              data: InvitationContentData;
+              updated_at: string;
+            }>;
+            if (serverRows.length > 0) {
+              setInvitations((prev) => {
+                const byId = new Map(prev.map((item) => [item.id, item]));
+                serverRows.forEach((row) => {
+                  const tpl =
+                    INITIAL_TEMPLATES.find((t) => t.id === row.template_id) ||
+                    INITIAL_TEMPLATES[0];
+                  byId.set(row.id, {
+                    id: row.id,
+                    userId: row.user_id,
+                    templateId: row.template_id,
+                    slug: row.slug,
+                    title: row.title,
+                    categorySlug: tpl.categorySlug,
+                    eventDate: row.event_date || tpl.defaultData.eventDate,
+                    status: row.status,
+                    publishedAt: row.published_at,
+                    expiresAt: row.expires_at,
+                    paidWith:
+                      row.paid_with === "free_quota"
+                        ? "free_quota"
+                        : row.paid_with
+                        ? "coin"
+                        : null,
+                    coinsSpent: row.coins_spent || 0,
+                    viewsCount: byId.get(row.id)?.viewsCount || 0,
+                    data:
+                      row.data && Object.keys(row.data).length > 0
+                        ? row.data
+                        : tpl.defaultData,
+                    updatedAt: row.updated_at,
+                  });
+                });
+                return Array.from(byId.values());
+              });
+            }
+          }
+        } else {
+          setCurrentUserId("");
+        }
+      })
+      .catch(() => {
+        setCurrentUserId("");
+      })
+      .finally(() => {
+        setAuthLoading(false);
+      });
 
     // Sync public app settings from backend API
     apiClient.public.getSettings().then((res) => {
@@ -400,44 +518,83 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
     setCurrentUserId(userId);
   };
 
-  const loginWithEmail = (email: string, name?: string) => {
+  const loginWithEmail = async (email: string, password: string) => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes("@")) {
       return { ok: false, message: "Masukkan alamat email yang valid." };
     }
-    const existing = users.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (existing) {
-      if (existing.isSuspended) {
-        return {
-          ok: false,
-          message: "Akun ini sedang ditangguhkan oleh moderator karena pelanggaran kebijakan.",
-        };
-      }
-      setCurrentUserId(existing.id);
-      return { ok: true, message: `Selamat datang kembali, ${existing.name}.` };
+    const res = await apiClient.auth.login(cleanEmail, password);
+    if (!res.ok || !res.data?.user) {
+      return {
+        ok: false,
+        message: res.error || "Email atau kata sandi tidak sesuai.",
+      };
     }
-    const newUser: UserProfile = {
-      id: `usr-${Date.now()}`,
-      name: name?.trim() || cleanEmail.split("@")[0],
-      email: cleanEmail,
+    const srvUser = res.data.user;
+    const mapped: UserProfile = {
+      id: srvUser.id,
+      name: srvUser.name,
+      email: srvUser.email,
+      personaRole:
+        srvUser.role === "super_admin" ? "Super Admin" : "Pengguna Terdaftar",
+      role: srvUser.role,
+      emailVerified: true,
+      freeQuotaTotal: settings.defaultFreeQuota,
+      freeQuotaUsed: srvUser.freeQuotaUsed,
+      isSuspended: srvUser.isSuspended,
+      riskFlags: [],
+      createdAt: srvUser.createdAt,
+    };
+    setUsers((prev) =>
+      prev.some((u) => u.id === mapped.id)
+        ? prev.map((u) => (u.id === mapped.id ? mapped : u))
+        : [mapped, ...prev]
+    );
+    setCurrentUserId(mapped.id);
+    return {
+      ok: true,
+      message: res.message || `Selamat datang kembali, ${mapped.name}.`,
+    };
+  };
+
+  const registerWithEmail = async (
+    email: string,
+    password: string,
+    fullName: string
+  ) => {
+    const res = await apiClient.auth.register(email, password, fullName);
+    if (!res.ok || !res.data?.user) {
+      return {
+        ok: false,
+        message: res.error || "Gagal mendaftar akun baru.",
+      };
+    }
+    const srvUser = res.data.user;
+    const mapped: UserProfile = {
+      id: srvUser.id,
+      name: srvUser.name,
+      email: srvUser.email,
       personaRole: "Pengguna Terdaftar",
       role: "user",
       emailVerified: true,
       freeQuotaTotal: settings.defaultFreeQuota,
-      freeQuotaUsed: 0,
-      isSuspended: false,
+      freeQuotaUsed: srvUser.freeQuotaUsed,
+      isSuspended: srvUser.isSuspended,
       riskFlags: [],
-      createdAt: new Date().toISOString(),
+      createdAt: srvUser.createdAt,
     };
-    setUsers((prev) => [newUser, ...prev]);
-    setCurrentUserId(newUser.id);
+    setUsers((prev) => [mapped, ...prev.filter((u) => u.id !== mapped.id)]);
+    setCurrentUserId(mapped.id);
     return {
       ok: true,
-      message: `Akun berhasil dibuat. Anda mendapat ${settings.defaultFreeQuota} kuota undangan gratis.`,
+      message:
+        res.message ||
+        `Akun berhasil dibuat. Anda mendapat ${settings.defaultFreeQuota} kuota undangan gratis.`,
     };
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await apiClient.auth.logout().catch(() => {});
     setCurrentUserId("");
   };
 
@@ -473,47 +630,89 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
     setAuditLogs((prev) => [entry, ...prev]);
   };
 
-  const createDraftInvitation = (templateId: string, customTitle?: string): Invitation | null => {
-    if (settings.maintenanceMode) return null;
-    if (!currentUser) return null;
-    const activeUser = currentUser;
+  const createDraftInvitation = async (
+    templateId: string,
+    customTitle?: string
+  ): Promise<{ ok: boolean; invitation?: Invitation; message: string }> => {
+    if (settings.maintenanceMode) {
+      return {
+        ok: false,
+        message: "Sistem sedang dalam pemeliharaan. Pembuatan draf ditunda sementara.",
+      };
+    }
+    if (!currentUser) {
+      return {
+        ok: false,
+        message: "Silakan masuk ke akun terlebih dahulu untuk membuat draf.",
+      };
+    }
+
     const tpl = templates.find((t) => t.id === templateId) || templates[0];
-    const baseSlug = slugify(customTitle || tpl.defaultData.eventTitle || tpl.name);
+    const title = customTitle?.trim() || tpl.defaultData.eventTitle;
+    const baseSlug = slugify(title || tpl.name);
     const { available, suggestion } = checkSlugAvailability(baseSlug);
-    const finalSlug = available ? baseSlug : suggestion;
+    const desiredSlug = available ? baseSlug : suggestion;
+    const clonedData: InvitationContentData = JSON.parse(
+      JSON.stringify(tpl.defaultData)
+    );
+    if (customTitle?.trim()) {
+      clonedData.eventTitle = customTitle.trim();
+    }
+
+    const res = await apiClient.invitations.create({
+      templateId: tpl.id,
+      title,
+      slug: desiredSlug,
+      eventDate: tpl.defaultData.eventDate,
+      data: clonedData as unknown as Record<string, unknown>,
+    });
+
+    if (!res.ok || !res.data) {
+      return {
+        ok: false,
+        message:
+          res.error || "Gagal menyimpan draf undangan di server. Pastikan Anda sudah masuk.",
+      };
+    }
+
+    const srvInv = res.data as {
+      id: string;
+      user_id: string;
+      template_id: string;
+      slug: string;
+      title: string;
+      event_date: string | null;
+      status: InvitationStatus;
+      updated_at: string;
+    };
 
     const newInv: Invitation = {
-      id: `inv-${Date.now()}`,
-      userId: activeUser.id,
-      templateId: tpl.id,
-      slug: finalSlug,
-      title: customTitle?.trim() || tpl.defaultData.eventTitle,
+      id: srvInv.id,
+      userId: srvInv.user_id || currentUser.id,
+      templateId: srvInv.template_id || tpl.id,
+      slug: srvInv.slug || desiredSlug,
+      title: srvInv.title || title,
       categorySlug: tpl.categorySlug,
-      eventDate: tpl.defaultData.eventDate,
-      status: "draft",
+      eventDate: srvInv.event_date || tpl.defaultData.eventDate,
+      status: srvInv.status || "draft",
       publishedAt: null,
       expiresAt: null,
       paidWith: null,
       coinsSpent: 0,
       viewsCount: 0,
-      data: JSON.parse(JSON.stringify(tpl.defaultData)),
-      updatedAt: new Date().toISOString(),
+      data: clonedData,
+      updatedAt: srvInv.updated_at || new Date().toISOString(),
     };
 
-    setInvitations((prev) => [newInv, ...prev]);
-
-    apiClient.invitations.create(
-      {
-        templateId: tpl.id,
-        title: newInv.title,
-        slug: newInv.slug,
-        eventDate: newInv.eventDate,
-        data: newInv.data as unknown as Record<string, unknown>,
-      },
-      activeUser.id
-    ).catch(() => {});
-
-    return newInv;
+    setInvitations((prev) => [
+      newInv,
+      ...prev.filter((item) => item.id !== newInv.id),
+    ]);
+    return {
+      ok: true,
+      invitation: newInv,
+      message: "Draf undangan berhasil dibuat.",
+    };
   };
 
   const duplicateInvitation = (invitationId: string): Invitation | null => {
@@ -608,7 +807,7 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: "Perubahan tersimpan." };
   };
 
-  const publishInvitation = (invitationId: string) => {
+  const publishInvitation = async (invitationId: string) => {
     if (settings.maintenanceMode) {
       return {
         ok: false,
@@ -625,21 +824,52 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
       return { ok: true, needsCoins: false, message: "Undangan ini sudah diterbitkan." };
     }
 
-    const cost = getPublishCostBreakdown(inv.userId, inv.templateId);
-    if (!cost.canAfford) {
+    // 1. Flush latest draft edits to server before publishing
+    const saveRes = await apiClient.invitations.update(invitationId, {
+      title: inv.title,
+      slug: inv.slug,
+      eventDate: inv.eventDate,
+      templateId: inv.templateId,
+      data: inv.data as unknown as Record<string, unknown>,
+    });
+
+    if (!saveRes.ok) {
       return {
         ok: false,
-        needsCoins: true,
-        message: `Saldo koin belum cukup. Dibutuhkan ${cost.totalCoinsRequired} koin, sedangkan saldo Anda ${cost.currentBalance} koin. Draft Anda tetap tersimpan.`,
+        needsCoins: false,
+        message:
+          saveRes.error ||
+          "Gagal menyimpan perubahan terakhir ke server sebelum menerbitkan.",
       };
     }
 
-    const eventTimestamp = Date.parse(inv.eventDate) || Date.now();
-    const expiresDate = new Date(
-      eventTimestamp + settings.activeDaysAfterEvent * 24 * 60 * 60 * 1000
-    ).toISOString();
+    // 2. Request authoritative server publish (never claim success on API failure)
+    const pubRes = await apiClient.invitations.publish(invitationId);
+    if (!pubRes.ok || !pubRes.data) {
+      return {
+        ok: false,
+        needsCoins: pubRes.code === "insufficient_coins",
+        message:
+          pubRes.error ||
+          "Gagal menerbitkan undangan di server. Silakan masuk ulang atau coba lagi.",
+      };
+    }
 
-    if (cost.usesFreeQuota) {
+    const srvPub = pubRes.data as {
+      status: InvitationStatus;
+      published_at: string | null;
+      expires_at: string | null;
+      paid_with: string | null;
+      coins_spent: number;
+      updated_at: string;
+    };
+
+    const usedQuota =
+      srvPub.paid_with === "free_quota" ||
+      srvPub.paid_with === "free_quota_and_coins";
+    const coinsSpent = srvPub.coins_spent || 0;
+
+    if (usedQuota) {
       setUsers((prev) =>
         prev.map((u) =>
           u.id === inv.userId ? { ...u, freeQuotaUsed: u.freeQuotaUsed + 1 } : u
@@ -647,16 +877,16 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
       );
     }
 
-    if (cost.totalCoinsRequired > 0) {
+    if (coinsSpent > 0) {
       const userObj = users.find((u) => u.id === inv.userId);
       const ledgerEntry: CoinLedgerEntry = {
         id: `LDG-${Date.now().toString().slice(-5)}`,
         userId: inv.userId,
         userEmail: userObj?.email || "pengguna@inviteme.id",
         type: "spend",
-        delta: -cost.totalCoinsRequired,
+        delta: -coinsSpent,
         referenceId: inv.id,
-        note: `Publish undangan "${inv.title}"`,
+        note: `Terbitkan undangan "${inv.title}"`,
         createdAt: new Date().toISOString(),
       };
       setCoinLedger((prev) => [ledgerEntry, ...prev]);
@@ -667,26 +897,24 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
         item.id === invitationId
           ? {
               ...item,
-              status: "published",
-              publishedAt: new Date().toISOString(),
-              expiresAt: expiresDate,
-              paidWith: cost.totalCoinsRequired > 0 ? "coin" : "free_quota",
-              coinsSpent: item.coinsSpent + cost.totalCoinsRequired,
-              updatedAt: new Date().toISOString(),
+              status: srvPub.status || "published",
+              publishedAt: srvPub.published_at || new Date().toISOString(),
+              expiresAt: srvPub.expires_at,
+              paidWith: coinsSpent > 0 ? "coin" : "free_quota",
+              coinsSpent: item.coinsSpent + coinsSpent,
+              updatedAt: srvPub.updated_at || new Date().toISOString(),
             }
           : item
       )
     );
 
-    apiClient.invitations.publish(invitationId, currentUser?.id || inv.userId).catch(() => {});
-
     return {
       ok: true,
       needsCoins: false,
       message:
-        cost.totalCoinsRequired === 0
-          ? "Undangan berhasil diterbitkan dengan kuota gratis Anda."
-          : `Undangan berhasil diterbitkan (${cost.totalCoinsRequired} koin terpakai).`,
+        coinsSpent === 0
+          ? "Undangan berhasil diterbitkan di server dengan kuota gratis Anda."
+          : `Undangan berhasil diterbitkan di server (${coinsSpent} koin terpakai).`,
     };
   };
 
@@ -1477,8 +1705,10 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
         clearStorageError,
         users,
         currentUser,
+        authLoading,
         switchUser,
         loginWithEmail,
+        registerWithEmail,
         logout,
         admin2faVerified,
         verifyAdmin2fa,

@@ -6,8 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 
 const SHOW_DEV_ACCOUNT_SWITCHER =
-  process.env.NEXT_PUBLIC_DEV_TOOLS === "true" ||
-  process.env.NODE_ENV !== "production";
+  process.env.NEXT_PUBLIC_DEV_TOOLS === "true";
 
 function LoginContent() {
   const router = useRouter();
@@ -33,7 +32,9 @@ function LoginContent() {
     text: string;
   } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 6) {
       setFeedback({
@@ -42,10 +43,13 @@ function LoginContent() {
       });
       return;
     }
-    const res = loginWithEmail(email);
+    setSubmitting(true);
+    setFeedback(null);
+    const res = await loginWithEmail(email, password);
+    setSubmitting(false);
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setTimeout(() => router.push(safeNext), 400);
+      setTimeout(() => router.push(safeNext), 300);
     }
   };
 
@@ -173,8 +177,12 @@ function LoginContent() {
             )}
 
             <div className="pt-1">
-              <button type="submit" className="gl-btn-primary text-sm w-full">
-                Masuk dengan Email
+              <button
+                type="submit"
+                disabled={submitting}
+                className="gl-btn-primary text-sm w-full"
+              >
+                {submitting ? "Memproses..." : "Masuk dengan Email"}
               </button>
             </div>
           </form>
