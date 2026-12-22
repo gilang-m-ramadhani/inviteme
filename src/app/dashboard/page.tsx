@@ -27,6 +27,7 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState<InvitationStatus | "all">(
     "all"
   );
+  const [searchQuery, setSearchQuery] = useState("");
   const [guestNameForShare, setGuestNameForShare] = useState<
     Record<string, string>
   >({});
@@ -50,12 +51,20 @@ export default function DashboardPage() {
 
   const userInvitations = useMemo(() => {
     if (!currentUser) return [];
+    const q = searchQuery.trim().toLowerCase();
     return invitations.filter((inv) => {
       if (inv.userId !== currentUser.id) return false;
       if (statusFilter !== "all" && inv.status !== statusFilter) return false;
+      if (
+        q &&
+        !inv.title.toLowerCase().includes(q) &&
+        !inv.slug.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [currentUser, invitations, statusFilter]);
+  }, [currentUser, invitations, statusFilter, searchQuery]);
 
   if (!currentUser) {
     return (
@@ -180,8 +189,8 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Status Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Status Filter & Search Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -195,6 +204,7 @@ export default function DashboardPage() {
             <button
               key={f.val}
               type="button"
+              aria-pressed={statusFilter === f.val}
               onClick={() => setStatusFilter(f.val)}
               data-selected={statusFilter === f.val}
               className="gl-filter-chip"
@@ -204,12 +214,27 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <Link
-          href="/dashboard/coins#riwayat-ledger"
-          className="text-xs font-medium text-[var(--gl-primary-text)] hover:underline underline-offset-4 py-1"
-        >
-          Riwayat Pemakaian Koin →
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-full sm:w-56">
+            <label htmlFor="dashboard-search" className="sr-only">
+              Cari undangan
+            </label>
+            <input
+              id="dashboard-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari judul atau tautan..."
+              className="gl-input text-sm"
+            />
+          </div>
+          <Link
+            href="/dashboard/coins#riwayat-ledger"
+            className="text-xs font-medium text-[var(--gl-primary-text)] hover:underline underline-offset-4 py-1 shrink-0"
+          >
+            Riwayat Pemakaian Koin →
+          </Link>
+        </div>
       </div>
 
       {/* Invitations List */}

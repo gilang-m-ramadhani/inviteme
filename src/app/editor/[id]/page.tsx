@@ -52,6 +52,11 @@ export default function EditorPage({
       : "Perubahan tersimpan otomatis di draf."
   );
   const [previewCoverGate, setPreviewCoverGate] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<
+    "full" | "tablet" | "mobile"
+  >("full");
+  const [fullscreenPreview, setFullscreenPreview] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [blastDrawerOpen, setBlastDrawerOpen] = useState(false);
   const [publishResult, setPublishResult] = useState<{
@@ -120,6 +125,104 @@ export default function EditorPage({
     invitation.userId,
     invitation.templateId
   );
+
+  const handleCoverPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setUploadError("Format foto harus JPG, PNG, atau WebP.");
+      return;
+    }
+    const maxBytes = settings.maxPhotoSizeMb * 1024 * 1024;
+    if (file.size > maxBytes) {
+      setUploadError(
+        `Ukuran foto melebihi batas maksimal ${settings.maxPhotoSizeMb}MB.`
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 960;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.82);
+          handleFieldChange("coverPhotoUrl", compressed);
+        }
+      };
+      if (typeof reader.result === "string") img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleGalleryPhotoUpload = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    if (invitation.data.galleryItems.length >= settings.maxPhotosPerInvitation) {
+      setUploadError(
+        `Maksimal ${settings.maxPhotosPerInvitation} foto per undangan.`
+      );
+      return;
+    }
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      setUploadError("Format foto harus JPG, PNG, atau WebP.");
+      return;
+    }
+    const maxBytes = settings.maxPhotoSizeMb * 1024 * 1024;
+    if (file.size > maxBytes) {
+      setUploadError(
+        `Ukuran foto melebihi batas maksimal ${settings.maxPhotoSizeMb}MB.`
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 960;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.8);
+          const nextIdx = invitation.data.galleryItems.length + 1;
+          const nextItems = [
+            ...invitation.data.galleryItems,
+            {
+              id: `gal-${Date.now()}`,
+              caption: file.name.replace(/\.[^.]+$/, "") || `Momen ${nextIdx}`,
+              aspectLabel: "4:5 Potret",
+              fileSizeMb: Number((file.size / (1024 * 1024)).toFixed(2)),
+              imageUrl: compressed,
+            },
+          ];
+          updateInvitationDraft(invitation.id, {
+            data: { galleryItems: nextItems },
+          });
+          setSaveFeedback("Foto galeri tersimpan otomatis.");
+        }
+      };
+      if (typeof reader.result === "string") img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
 
   const handleFieldChange = (
     field: keyof typeof invitation.data,
@@ -723,29 +826,97 @@ export default function EditorPage({
                 ))}
               </div>
 
-              {/* Reorderable Photo Thumbnail Grid */}
-              <div className="space-y-3 pt-3 border-t border-[var(--gl-border-card)]">
-                <div className="flex items-center justify-between gap-2">
+              {/* Cover Photo Upload */}
+              <div className="space-y-3 pt-4 border-t border-[var(--gl-border-card)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="block text-sm font-semibold">
+                    <span className="block font-serif-heading text-base font-bold text-[var(--gl-text)]">
+                      Foto Sampul Utama
+                    </span>
+                    <span className="gl-helper">
+                      JPG/PNG/WebP, maks {settings.maxPhotoSizeMb}MB. Otomatis dikompresi agar ringan dibuka tamu.
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="gl-btn-secondary text-xs cursor-pointer">
+                      <span>
+                        {invitation.data.coverPhotoUrl
+                          ? "Ganti Foto Sampul"
+                          : "Unggah Foto Sampul"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleCoverPhotoUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                    {invitation.data.coverPhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => handleFieldChange("coverPhotoUrl", "")}
+                        className="gl-btn-ghost text-xs text-[var(--gl-chip-error-text)]"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {uploadError && (
+                  <p
+                    role="alert"
+                    className="text-xs font-medium text-[var(--gl-chip-error-text)]"
+                  >
+                    {uploadError}
+                  </p>
+                )}
+              </div>
+
+              {/* Reorderable Photo Thumbnail Grid */}
+              <div className="space-y-3 pt-4 border-t border-[var(--gl-border-card)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="block font-serif-heading text-base font-bold text-[var(--gl-text)]">
                       Galeri Foto ({invitation.data.galleryItems.length}/
                       {settings.maxPhotosPerInvitation})
                     </span>
-                    <span className="text-xs text-[var(--gl-text-secondary)]">
-                      Maksimal {settings.maxPhotoSizeMb}MB per foto. Gunakan tombol panah untuk mengurutkan.
+                    <span className="gl-helper">
+                      Maksimal {settings.maxPhotoSizeMb}MB per foto. Gunakan panah untuk mengurutkan.
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleAddPhotoItem}
-                    disabled={
-                      invitation.data.galleryItems.length >=
-                      settings.maxPhotosPerInvitation
-                    }
-                    className="gl-btn-ghost text-xs px-3 py-1.5 min-h-[38px] text-[var(--gl-primary-text)] disabled:opacity-40"
-                  >
-                    + Tambah Foto
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <label
+                      className={`gl-btn-secondary text-xs cursor-pointer ${
+                        invitation.data.galleryItems.length >=
+                        settings.maxPhotosPerInvitation
+                          ? "opacity-40 pointer-events-none"
+                          : ""
+                      }`}
+                    >
+                      <span>Unggah Foto</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={
+                          invitation.data.galleryItems.length >=
+                          settings.maxPhotosPerInvitation
+                        }
+                        onChange={handleGalleryPhotoUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAddPhotoItem}
+                      disabled={
+                        invitation.data.galleryItems.length >=
+                        settings.maxPhotosPerInvitation
+                      }
+                      className="gl-btn-ghost text-xs px-3 py-1.5 min-h-[38px] text-[var(--gl-primary-text)] disabled:opacity-40"
+                    >
+                      + Slot Contoh
+                    </button>
+                  </div>
                 </div>
 
                 {invitation.data.galleryItems.length === 0 ? (
@@ -1062,14 +1233,32 @@ export default function EditorPage({
             <span className="font-medium">
               Pratinjau Langsung — {currentTemplate.name}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "mobile", label: "390px" },
+                  { id: "tablet", label: "768px" },
+                  { id: "full", label: "Penuh" },
+                ] as const
+              ).map((dev) => (
+                <button
+                  key={dev.id}
+                  type="button"
+                  aria-pressed={previewDevice === dev.id}
+                  data-selected={previewDevice === dev.id}
+                  onClick={() => setPreviewDevice(dev.id)}
+                  className="gl-filter-chip text-xs py-1 px-2.5"
+                >
+                  {dev.label}
+                </button>
+              ))}
               <button
                 type="button"
                 onClick={() => setPreviewCoverGate(false)}
                 data-selected={!previewCoverGate}
                 className="gl-filter-chip text-xs py-1 px-2.5"
               >
-                Isi Undangan
+                Isi
               </button>
               <button
                 type="button"
@@ -1077,28 +1266,81 @@ export default function EditorPage({
                 data-selected={previewCoverGate}
                 className="gl-filter-chip text-xs py-1 px-2.5"
               >
-                Sampul Tamu (Kepada Yth.)
+                Sampul
+              </button>
+              <button
+                type="button"
+                onClick={() => setFullscreenPreview(true)}
+                className="gl-btn-ghost text-xs px-2.5 py-1 border border-[var(--gl-border-card)]"
+              >
+                Layar Penuh
               </button>
             </div>
           </div>
 
-          <InvitationPreviewCard
-            template={currentTemplate}
-            data={invitation.data}
-            slug={invitation.slug}
-            status={invitation.status}
-            forceCoverGate={previewCoverGate}
-            isDraftWatermark={invitation.status === "draft"}
-            allowPrimaryButton={false}
-            rsvps={invRsvps}
-            wishes={invWishes}
-            onSubmitRsvp={(guestName, attendance, paxCount) =>
-              submitGuestRsvp(invitation.id, guestName, attendance, paxCount)
-            }
-            onSubmitWish={(guestName, message) =>
-              submitGuestWish(invitation.id, guestName, message)
-            }
-          />
+          <div
+            className={`mx-auto transition-all ${
+              previewDevice === "mobile"
+                ? "max-w-[390px]"
+                : previewDevice === "tablet"
+                ? "max-w-[768px]"
+                : "w-full"
+            }`}
+          >
+            <InvitationPreviewCard
+              template={currentTemplate}
+              data={invitation.data}
+              slug={invitation.slug}
+              status={invitation.status}
+              forceCoverGate={previewCoverGate}
+              isDraftWatermark={invitation.status === "draft"}
+              allowPrimaryButton={false}
+              rsvps={invRsvps}
+              wishes={invWishes}
+              onSubmitRsvp={(guestName, attendance, paxCount) =>
+                submitGuestRsvp(invitation.id, guestName, attendance, paxCount)
+              }
+              onSubmitWish={(guestName, message) =>
+                submitGuestWish(invitation.id, guestName, message)
+              }
+            />
+          </div>
+
+          {fullscreenPreview && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Pratinjau Layar Penuh"
+              className="fixed inset-0 z-50 overflow-y-auto bg-[var(--gl-bg)] p-4 sm:p-8"
+            >
+              <div className="max-w-4xl mx-auto space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-serif-heading text-base font-bold text-[var(--gl-text)]">
+                    Pratinjau Layar Penuh — {invitation.title}
+                  </span>
+                  <button
+                    type="button"
+                    autoFocus
+                    onClick={() => setFullscreenPreview(false)}
+                    className="gl-btn-secondary text-xs"
+                  >
+                    Tutup Pratinjau
+                  </button>
+                </div>
+                <InvitationPreviewCard
+                  template={currentTemplate}
+                  data={invitation.data}
+                  slug={invitation.slug}
+                  status={invitation.status}
+                  forceCoverGate={previewCoverGate}
+                  isDraftWatermark={invitation.status === "draft"}
+                  allowPrimaryButton={false}
+                  rsvps={invRsvps}
+                  wishes={invWishes}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

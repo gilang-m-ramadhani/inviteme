@@ -39,7 +39,11 @@ export async function getAuthUser(req: NextRequest): Promise<AuthUser | null> {
     }
   }
 
-  // 2. Fallback / Dev mode header
+  // 2. Fallback / Dev mode header (strictly disabled in production)
+  if (process.env.NODE_ENV === 'production') {
+    return null;
+  }
+
   const headerUserId = req.headers.get('x-user-id') || 'usr-rina';
   const profile = await mockDb.getProfile(headerUserId);
   if (!profile) return null;

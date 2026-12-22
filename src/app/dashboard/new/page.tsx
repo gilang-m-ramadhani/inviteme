@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 import { EVENT_CATEGORIES } from "@/lib/initial-data";
 import { EventCategorySlug } from "@/types/invitme";
@@ -13,8 +13,10 @@ import {
   getTemplateLayoutLabel,
 } from "@/components/InvitationPreviewCard";
 
-export default function NewInvitationPage() {
+function NewInvitationContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const templateParam = searchParams.get("template");
   const {
     templates,
     currentUser,
@@ -27,7 +29,15 @@ export default function NewInvitationPage() {
     EventCategorySlug | "all"
   >("all");
   const [customTitle, setCustomTitle] = useState("");
-  const [selectedTemplateId, setSelectedTemplateId] = useState("tpl-01");
+  const [selectedTemplateId, setSelectedTemplateId] = useState(
+    templateParam || "tpl-01"
+  );
+
+  useEffect(() => {
+    if (templateParam && templates.some((t) => t.id === templateParam)) {
+      setSelectedTemplateId(templateParam);
+    }
+  }, [templateParam, templates]);
 
   const activeTemplates = useMemo(
     () =>
@@ -303,5 +313,19 @@ export default function NewInvitationPage() {
         </div>
       </UIStateWrapper>
     </div>
+  );
+}
+
+export default function NewInvitationPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-6xl mx-auto px-4 py-12 text-center text-sm text-[var(--gl-text-secondary)]">
+          Memuat pilihan template...
+        </div>
+      }
+    >
+      <NewInvitationContent />
+    </Suspense>
   );
 }

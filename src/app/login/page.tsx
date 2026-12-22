@@ -184,7 +184,11 @@ function LoginContent() {
               Belum memiliki akun?
             </span>
             <Link
-              href="/register"
+              href={
+                nextPath
+                  ? `/register?next=${encodeURIComponent(safeNext)}`
+                  : "/register"
+              }
               className="font-medium text-[var(--gl-primary-text)] hover:underline underline-offset-4 py-1"
             >
               Daftar Akun Baru (Gratis {settings.defaultFreeQuota} Undangan)

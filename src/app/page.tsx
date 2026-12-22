@@ -37,7 +37,7 @@ export default function HomePage() {
   >("all");
   const [selectedTier, setSelectedTier] = useState<TemplateTier | "all">("all");
   const [catalogViewMode, setCatalogViewMode] = useState<"slider" | "grid">(
-    "slider"
+    "grid"
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [heroTemplateId, setHeroTemplateId] = useState("tpl-01");
@@ -91,7 +91,11 @@ export default function HomePage() {
 
   const handleUseTemplate = (templateId: string) => {
     if (!currentUser) {
-      router.push("/login?next=/dashboard/new");
+      router.push(
+        `/login?next=${encodeURIComponent(
+          `/dashboard/new?template=${templateId}`
+        )}`
+      );
       return;
     }
     const created = createDraftInvitation(templateId);
@@ -161,19 +165,11 @@ export default function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="font-serif-heading text-display-gl text-[var(--gl-text)]">
-              Undangan Digital yang Tenang dan Rapi, Bayar Hanya Saat Siap Dibagikan
+              Setiap Momen Punya Cerita.
             </h1>
 
             <p className="text-base sm:text-lg text-[var(--gl-text-secondary)] leading-relaxed">
-              Susun sendiri undangan pernikahan, ulang tahun, aqiqah, wisuda, hingga acara kolega. Setiap akun langsung mendapatkan{" "}
-              <strong className="text-[var(--gl-text)]">
-                {settings.defaultFreeQuota} kuota undangan gratis
-              </strong>{" "}
-              dan akses ke{" "}
-              <strong className="text-[var(--gl-text)]">
-                {freeTemplatesCount} template dasar
-              </strong>{" "}
-              lengkap dengan konfirmasi kehadiran dan ucapan tamu.
+              Buat undangan digital yang mencerminkan momen spesialmu. Desain gratis, bayar saat siap dibagikan.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -187,42 +183,58 @@ export default function HomePage() {
               >
                 Buat Undangan Gratis
               </Link>
-              <a
-                href="#katalog-template"
+              <Link
+                href="/rina-adhi?to=Bpk.+Hendra+Wijaya"
                 className="gl-btn-ghost text-base px-4"
               >
-                Lihat Katalog Template
-              </a>
+                Lihat Contoh Undangan
+              </Link>
             </div>
 
             <div className="pt-4 border-t border-[var(--gl-border-card)] space-y-2.5 text-xs sm:text-sm text-[var(--gl-text-secondary)]">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--gl-text)]">
-                  <span className="text-[var(--gl-primary-text)]">✓</span>
-                  {settings.defaultFreeQuota} Kuota Undangan Gratis
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--gl-text)]">
-                  <span className="text-[var(--gl-primary-text)]">✓</span>
-                  Bebas Ganti Template Saat Draf
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--gl-text)]">
-                  <span className="text-[var(--gl-primary-text)]">✓</span>
-                  Aktif {settings.activeDaysAfterEvent} Hari Pasca Acara
-                </span>
+                {[
+                  `${settings.defaultFreeQuota} Kuota Undangan Gratis`,
+                  `Akses ${freeTemplatesCount} Template Dasar`,
+                  `Aktif ${settings.activeDaysAfterEvent} Hari Pasca Acara`,
+                ].map((point) => (
+                  <span
+                    key={point}
+                    className="inline-flex items-center gap-1.5 font-medium text-[var(--gl-text)]"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="text-[var(--gl-primary-text)] shrink-0"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    {point}
+                  </span>
+                ))}
               </div>
-              <p className="text-xs text-[var(--gl-text-muted)]">
-                Status akun ({currentUser ? currentUser.name : "Tamu"}): sisa{" "}
-                <strong className="font-mono-code text-[var(--gl-text)]">
-                  {freeQuotaRemaining}/{settings.defaultFreeQuota}
-                </strong>{" "}
-                kuota gratis · saldo{" "}
-                <strong className="font-mono-code text-[var(--gl-text)]">
-                  {userBalance} koin
-                </strong>
-                {starterPackage
-                  ? ` (mulai Rp ${starterPackage.pricePerCoinIdr.toLocaleString("id-ID")}/koin)`
-                  : ""}
-              </p>
+              {currentUser && (
+                <p className="text-xs text-[var(--gl-text-muted)] gl-nums">
+                  Status akun ({currentUser.name}): sisa{" "}
+                  <strong className="text-[var(--gl-text)]">
+                    {freeQuotaRemaining}/{settings.defaultFreeQuota}
+                  </strong>{" "}
+                  kuota gratis · saldo{" "}
+                  <strong className="text-[var(--gl-text)]">
+                    {userBalance} koin
+                  </strong>
+                  {starterPackage
+                    ? ` (mulai Rp ${starterPackage.pricePerCoinIdr.toLocaleString("id-ID")}/koin)`
+                    : ""}
+                </p>
+              )}
             </div>
           </div>
 
@@ -416,7 +428,7 @@ export default function HomePage() {
               />
             </SlideReveal>
           ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredTemplates.map((tpl) => {
               const catName =
                 EVENT_CATEGORIES.find((c) => c.slug === tpl.categorySlug)

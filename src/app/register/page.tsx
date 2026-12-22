@@ -1,12 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 
-export default function RegisterPage() {
+function RegisterContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
+  const safeNext =
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+      ? nextPath
+      : "/dashboard";
   const { loginWithEmail, settings } = useInvitme();
 
   const [fullName, setFullName] = useState("");
@@ -38,7 +44,7 @@ export default function RegisterPage() {
     const res = loginWithEmail(email, fullName);
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setTimeout(() => router.push("/dashboard"), 500);
+      setTimeout(() => router.push(safeNext), 500);
     }
   };
 
@@ -199,7 +205,11 @@ export default function RegisterPage() {
             Sudah memiliki akun?
           </span>
           <Link
-            href="/login"
+            href={
+              nextPath
+                ? `/login?next=${encodeURIComponent(safeNext)}`
+                : "/login"
+            }
             className="font-medium text-[var(--gl-primary-text)] hover:underline underline-offset-4 py-1"
           >
             Masuk ke Akun
@@ -207,5 +217,19 @@ export default function RegisterPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-2xl mx-auto px-4 py-16 text-center text-sm text-[var(--gl-text-secondary)]">
+          Memuat halaman pendaftaran...
+        </div>
+      }
+    >
+      <RegisterContent />
+    </Suspense>
   );
 }

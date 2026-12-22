@@ -2,6 +2,7 @@
 import { NextRequest } from 'next/server';
 import { mockDb } from '@/lib/server/mock-db';
 import { apiSuccess, apiError, apiNotFound } from '@/lib/server/api-response';
+import { checkRateLimit, getClientIp } from '@/lib/server/rate-limit';
 import { CreateRsvpPayload } from '@/types/api';
 
 export async function POST(
@@ -9,6 +10,16 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`rsvp:${id}:${ip}`, 10, 60_000);
+  if (!rl.ok) {
+    return apiError(
+      `Terlalu banyak pengiriman RSVP. Coba lagi dalam ${rl.retryAfterSeconds} detik.`,
+      'rate_limited',
+      429
+    );
+  }
+
   const inv = mockDb.getInvitationById(id);
   if (!inv) {
     return apiNotFound('Undangan tidak ditemukan.');
