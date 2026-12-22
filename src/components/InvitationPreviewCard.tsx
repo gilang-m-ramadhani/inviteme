@@ -198,11 +198,13 @@ export function getTemplateLayoutLabel(
 
 export function TemplateSpecimenCanvas({
   template,
+  compact = false,
 }: {
   template: Pick<
     InvitationTemplate,
     "componentKey" | "accentHex" | "paperHex" | "tier"
   >;
+  compact?: boolean;
 }) {
   const theme = getTemplateTheme(template.componentKey);
 
@@ -215,7 +217,11 @@ export function TemplateSpecimenCanvas({
         backgroundSize: theme.motifSize,
       }}
     >
-      <TemplateArtworkSvg componentKey={template.componentKey} pal={theme} />
+      <TemplateArtworkSvg
+        componentKey={template.componentKey}
+        pal={theme}
+        compact={compact}
+      />
     </div>
   );
 }

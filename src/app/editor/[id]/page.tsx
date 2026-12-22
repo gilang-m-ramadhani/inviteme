@@ -308,16 +308,16 @@ export default function EditorPage({
             mobilePane === "preview" ? "hidden lg:block" : ""
           }`}
         >
-          {/* Section Navigation Tabs */}
+          {/* Section Navigation Tabs — Clean 2x2 Grid */}
           <div
             role="tablist"
             aria-label="Bagian Editor"
-            className="grid grid-cols-2 sm:grid-cols-4 gap-2 border-b border-[var(--gl-border-card)] pb-4"
+            className="grid grid-cols-2 gap-2 border-b border-[var(--gl-border-card)] pb-4"
           >
             {(
               [
                 { id: "utama", label: "Data Acara" },
-                { id: "jadwal", label: "Jadwal" },
+                { id: "jadwal", label: "Jadwal & Cerita" },
                 { id: "media", label: "Musik & Foto" },
                 { id: "pengaturan", label: "Tautan & Tema" },
               ] as const
@@ -331,7 +331,7 @@ export default function EditorPage({
                 aria-controls={`editor-panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
                 data-selected={activeTab === tab.id}
-                className="gl-filter-chip justify-center text-xs px-2.5"
+                className="gl-filter-chip justify-center text-sm px-3 py-2 min-h-[40px] whitespace-nowrap"
               >
                 {tab.label}
               </button>
@@ -455,11 +455,11 @@ export default function EditorPage({
                 />
               </div>
 
-              <div className="pt-3 border-t border-[var(--gl-border-card)] space-y-3">
-                <span className="block text-xs font-semibold text-[var(--gl-text-secondary)]">
+              <div className="pt-6 border-t border-[var(--gl-border-card)] space-y-4">
+                <h2 className="font-serif-heading text-base font-bold text-[var(--gl-text)]">
                   Waktu &amp; Lokasi Utama
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label
                       htmlFor="ed-date"
@@ -560,17 +560,17 @@ export default function EditorPage({
                 {invitation.data.schedules.map((sch, idx) => (
                   <div
                     key={sch.id}
-                    className="py-3.5 space-y-2.5"
+                    className="py-4 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--gl-text-secondary)]">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gl-text-secondary)]">
                         Sesi {idx + 1}
                       </span>
                       {invitation.data.schedules.length > 1 && (
                         <button
                           type="button"
                           onClick={() => handleRemoveScheduleItem(sch.id)}
-                          className="text-xs text-[var(--gl-text-secondary)] hover:text-[var(--gl-text)] underline cursor-pointer py-1 px-2"
+                          className="text-xs font-medium text-[var(--gl-chip-error-text)] hover:underline cursor-pointer py-1 px-2"
                         >
                           Hapus
                         </button>
@@ -591,7 +591,7 @@ export default function EditorPage({
                         });
                       }}
                       placeholder="Nama Sesi (Misal: Akad Nikah)"
-                      className="gl-input text-xs"
+                      className="gl-input text-sm"
                     />
                     <input
                       type="text"
@@ -608,7 +608,7 @@ export default function EditorPage({
                         });
                       }}
                       placeholder="Waktu (Misal: 08:30 - 10:00 WIB)"
-                      className="gl-input text-xs"
+                      className="gl-input text-sm"
                     />
                     <input
                       type="text"
@@ -625,7 +625,7 @@ export default function EditorPage({
                         });
                       }}
                       placeholder="Nama Ruangan / Area"
-                      className="gl-input text-xs"
+                      className="gl-input text-sm"
                     />
                   </div>
                 ))}
@@ -887,39 +887,44 @@ export default function EditorPage({
               aria-labelledby="editor-tab-pengaturan"
               className="space-y-6"
             >
-              <div className="space-y-2">
-                <label
-                  htmlFor="ed-slug"
-                  className="block text-sm font-semibold"
-                >
-                  Tautan Undangan Unik
-                </label>
-                <p className="text-xs text-[var(--gl-text-secondary)] leading-relaxed">
-                  {invitation.status === "published"
-                    ? "Undangan sudah terbit. Tautan dikunci agar undangan yang sudah dibagikan ke tamu tetap aktif."
-                    : "Gunakan huruf kecil, angka, dan tanda hubung. Sistem akan memberikan saran jika tautan sudah terpakai."}
-                </p>
-                <div className="flex flex-col sm:flex-row gap-2">
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="ed-slug"
+                    className="block font-serif-heading text-base font-bold text-[var(--gl-text)]"
+                  >
+                    Tautan Undangan Unik
+                  </label>
+                  <p className="gl-helper leading-relaxed">
+                    {invitation.status === "published"
+                      ? "Undangan sudah terbit. Tautan dikunci agar undangan yang sudah dibagikan ke tamu tetap aktif."
+                      : "Gunakan huruf kecil, angka, dan tanda hubung. Sistem akan memberikan saran jika tautan sudah terpakai."}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch gap-3">
                   <input
                     id="ed-slug"
                     type="text"
                     disabled={invitation.status === "published"}
                     value={slugInput}
                     onChange={(e) => setSlugInput(e.target.value)}
-                    className="gl-input font-mono-code text-sm"
+                    className="gl-input font-mono-code text-sm flex-1"
                   />
                   <button
                     type="button"
                     disabled={invitation.status === "published"}
                     onClick={handleCheckAndSaveSlug}
-                    className="gl-btn-secondary text-xs shrink-0"
+                    className="gl-btn-secondary text-sm min-h-[44px] px-4 shrink-0"
                   >
                     Simpan Tautan
                   </button>
                 </div>
+
                 {slugMessage && (
                   <p
-                    className={`text-xs font-medium ${
+                    role="status"
+                    className={`text-xs font-medium pt-1 ${
                       slugMessage.ok
                         ? "text-[var(--gl-primary-text)]"
                         : "text-[var(--gl-chip-error-text)]"
@@ -929,28 +934,33 @@ export default function EditorPage({
                   </p>
                 )}
                 {!slugMessage && slugInput && (
-                  <p className="text-xs text-[var(--gl-text-muted)]">
+                  <p className="gl-helper">
                     Status:{" "}
-                    {checkSlugAvailability(slugInput, invitation.id).available
-                      ? "Tersedia"
-                      : `Sudah dipakai (Saran: ${
-                          checkSlugAvailability(slugInput, invitation.id)
-                            .suggestion
-                        })`}
+                    <strong className="text-[var(--gl-text)]">
+                      {checkSlugAvailability(slugInput, invitation.id).available
+                        ? "Tersedia"
+                        : `Sudah dipakai (Saran: ${
+                            checkSlugAvailability(slugInput, invitation.id)
+                              .suggestion
+                          })`}
+                    </strong>
                   </p>
                 )}
               </div>
 
-              <div className="pt-4 border-t border-[var(--gl-border-card)] space-y-3">
-                <label
-                  htmlFor="ed-template-switch"
-                  className="block text-sm font-semibold"
-                >
-                  Desain Template
-                </label>
-                <p className="text-xs text-[var(--gl-text-secondary)]">
-                  Anda dapat mengganti template kapan saja tanpa kehilangan data acara yang sudah diisi.
-                </p>
+              <div className="pt-6 border-t border-[var(--gl-border-card)] space-y-4">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="ed-template-switch"
+                    className="block font-serif-heading text-base font-bold text-[var(--gl-text)]"
+                  >
+                    Desain Template
+                  </label>
+                  <p className="gl-helper leading-relaxed">
+                    Ganti desain kapan saja tanpa kehilangan data acara yang sudah Anda isi.
+                  </p>
+                </div>
+
                 <select
                   id="ed-template-switch"
                   value={invitation.templateId}
@@ -982,7 +992,7 @@ export default function EditorPage({
                     })}
                 </select>
 
-                <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                   {templates
                     .filter((t) => t.isActive)
                     .map((t) => {
@@ -997,37 +1007,41 @@ export default function EditorPage({
                         <button
                           key={t.id}
                           type="button"
+                          aria-pressed={isCurrent}
                           onClick={() =>
                             updateInvitationDraft(invitation.id, {
                               templateId: t.id,
                             })
                           }
-                          className="text-left space-y-1.5 pt-2 border-t border-[var(--gl-border-card)] cursor-pointer group"
+                          className={`text-left p-3 rounded-xl border space-y-3 transition-colors cursor-pointer group ${
+                            isCurrent
+                              ? "border-2 border-[var(--gl-primary)] bg-[var(--gl-primary-soft)]"
+                              : "border-[var(--gl-border-card)] bg-[var(--gl-surface)] hover:border-[var(--gl-border-hover)]"
+                          }`}
                         >
-                          <div
-                            className="rounded-lg overflow-hidden"
-                            style={{
-                              outline: isCurrent
-                                ? `2px solid ${t.accentHex || "var(--gl-primary)"}`
-                                : undefined,
-                              outlineOffset: isCurrent ? "-2px" : undefined,
-                            }}
-                          >
-                            <TemplateSpecimenCanvas template={t} />
-                          </div>
-                          <div className="flex items-center justify-between gap-1 px-0.5">
-                            <span
-                              className={`text-xs ${
+                          <TemplateSpecimenCanvas template={t} compact />
+                          <div className="space-y-1">
+                            <p
+                              className={`font-serif-heading text-sm font-bold leading-snug ${
                                 isCurrent
-                                  ? "font-bold text-[var(--gl-primary-text)]"
-                                  : "font-semibold text-[var(--gl-text)] group-hover:text-[var(--gl-primary-text)]"
+                                  ? "text-[var(--gl-primary-text)]"
+                                  : "text-[var(--gl-text)] group-hover:text-[var(--gl-primary-text)]"
                               }`}
                             >
                               {t.name}
-                            </span>
-                            <span className="text-xs text-[var(--gl-text-secondary)]">
-                              {surcharge === 0 ? "Dasar" : `+${surcharge} Koin`}
-                            </span>
+                            </p>
+                            <div className="flex items-center justify-between gap-2 text-xs gl-nums">
+                              <span className="text-[var(--gl-text-secondary)]">
+                                {surcharge === 0
+                                  ? "Dasar"
+                                  : `+${surcharge} Koin`}
+                              </span>
+                              {isCurrent && (
+                                <span className="font-semibold text-[var(--gl-primary-text)]">
+                                  Dipakai
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </button>
                       );
