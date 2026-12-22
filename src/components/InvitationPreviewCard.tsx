@@ -1454,7 +1454,7 @@ export function InvitationPreviewCard({
                           <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--gl-text-secondary)] mb-1.5">
                             Presensi
                           </span>
-                          <div className="grid grid-cols-3 gap-1.5">
+                          <div className="flex flex-wrap gap-2">
                             {(
                               [
                                 { val: "hadir", label: "Hadir" },
@@ -1465,9 +1465,10 @@ export function InvitationPreviewCard({
                               <button
                                 key={opt.val}
                                 type="button"
+                                aria-pressed={rsvpAttendance === opt.val}
                                 onClick={() => setRsvpAttendance(opt.val)}
                                 data-selected={rsvpAttendance === opt.val}
-                                className="gl-filter-chip justify-center text-xs py-1.5"
+                                className="gl-filter-chip flex-1 min-w-[92px] justify-center text-center text-xs px-2.5 py-2 whitespace-nowrap"
                               >
                                 {opt.label}
                               </button>
@@ -1665,20 +1666,21 @@ export function InvitationPreviewCard({
                             <span className="block text-xs font-mono-code uppercase text-[var(--gl-text-secondary)] mb-1">
                               STATUS PRESENSI
                             </span>
-                            <div className="grid grid-cols-3 gap-1.5 font-mono-code">
+                            <div className="flex flex-wrap gap-2">
                               {(
                                 [
-                                  { val: "hadir", label: "[✓] Hadir" },
-                                  { val: "tidak_hadir", label: "[-] Absen" },
-                                  { val: "masih_ragu", label: "[?] Ragu" },
+                                  { val: "hadir", label: "Hadir" },
+                                  { val: "tidak_hadir", label: "Berhalangan" },
+                                  { val: "masih_ragu", label: "Ragu" },
                                 ] as const
                               ).map((opt) => (
                                 <button
                                   key={opt.val}
                                   type="button"
+                                  aria-pressed={rsvpAttendance === opt.val}
                                   onClick={() => setRsvpAttendance(opt.val)}
                                   data-selected={rsvpAttendance === opt.val}
-                                  className="gl-filter-chip justify-center text-xs py-1.5"
+                                  className="gl-filter-chip flex-1 min-w-[92px] justify-center text-center text-xs px-2.5 py-2 whitespace-nowrap"
                                 >
                                   {opt.label}
                                 </button>
@@ -2008,7 +2010,7 @@ export function InvitationPreviewCard({
                           <span className="block text-xs font-bold uppercase tracking-wider text-[var(--gl-text-secondary)] mb-1.5">
                             Apakah Anda Berkenan Hadir?
                           </span>
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="flex flex-wrap gap-2">
                             {(
                               [
                                 { val: "hadir", label: "Pasti Hadir" },
@@ -2019,9 +2021,10 @@ export function InvitationPreviewCard({
                               <button
                                 key={opt.val}
                                 type="button"
+                                aria-pressed={rsvpAttendance === opt.val}
                                 onClick={() => setRsvpAttendance(opt.val)}
                                 data-selected={rsvpAttendance === opt.val}
-                                className="gl-filter-chip justify-center text-xs py-2"
+                                className="gl-filter-chip flex-1 min-w-[96px] justify-center text-center text-xs px-2.5 py-2 whitespace-nowrap"
                               >
                                 {opt.label}
                               </button>
@@ -2130,7 +2133,7 @@ export function InvitationPreviewCard({
                         <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--gl-text-secondary)] mb-1.5">
                           Kepastian Kehadiran
                         </span>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="flex flex-wrap gap-2">
                           {(
                             [
                               { val: "hadir", label: "Hadir" },
@@ -2141,9 +2144,10 @@ export function InvitationPreviewCard({
                             <button
                               key={opt.val}
                               type="button"
+                              aria-pressed={rsvpAttendance === opt.val}
                               onClick={() => setRsvpAttendance(opt.val)}
                               data-selected={rsvpAttendance === opt.val}
-                              className="gl-filter-chip justify-center text-xs py-2"
+                              className="gl-filter-chip flex-1 min-w-[96px] justify-center text-center text-xs px-2.5 py-2 whitespace-nowrap"
                             >
                               {opt.label}
                             </button>
