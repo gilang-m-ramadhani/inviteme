@@ -17,6 +17,7 @@ export interface SessionPayload {
   userId: string;
   email: string;
   role: 'user' | 'admin';
+  mfaVerifiedAt?: number;
   iat: number;
   exp: number;
 }

@@ -253,6 +253,7 @@ CREATE TABLE IF NOT EXISTS invitation_view_stats (
 -- 3.16 coin_packages
 CREATE TABLE IF NOT EXISTS coin_packages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    slug TEXT UNIQUE,
     name TEXT NOT NULL,
     coins INT NOT NULL CHECK (coins > 0),
     price_idr INT NOT NULL CHECK (price_idr > 0),
@@ -704,7 +705,22 @@ BEGIN
 
     v_cost := get_setting_int('coin_cost_extension', 2);
     v_months := get_setting_int('extension_months', 6);
-    v_idempotency := 'extend:' || p_request_id::text;
+    v_idempotency := 'extend:' || p_invitation_id::text || ':' || p_request_id::text;
+
+    -- H06: Stop re-extending expiry when idempotency key already applied
+    IF EXISTS (SELECT 1 FROM coin_ledger WHERE idempotency_key = v_idempotency) THEN
+        RETURN jsonb_build_object(
+            'ok', TRUE,
+            'idempotent', TRUE,
+            'invitation_id', v_inv.id,
+            'expires_at', v_inv.expires_at,
+            'coins_spent', 0
+        );
+    END IF;
+
+    IF v_inv.status NOT IN ('published', 'ended') THEN
+        RAISE EXCEPTION 'invalid_status';
+    END IF;
 
     -- Deduct coins
     PERFORM apply_coin_ledger(
@@ -759,6 +775,9 @@ BEGIN
 
     IF v_ord.status = 'paid' THEN
         RETURN jsonb_build_object('ok', TRUE, 'message', 'already_paid');
+    END IF;
+    IF v_ord.status <> 'pending' THEN
+        RAISE EXCEPTION 'invalid_order_status';
     END IF;
 
     v_purchase_key := 'purchase:' || v_ord.id::text;
@@ -926,18 +945,33 @@ WHERE o.status = 'paid'
       WHERE l.idempotency_key = 'purchase:' || o.id::text
   );
 
--- 8. ROW LEVEL SECURITY (RLS)
+-- 8. ROW LEVEL SECURITY (RLS) & AUTH BOOTSTRAP (H03)
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admin_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coin_wallets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE template_categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE music_library ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reserved_slugs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invitation_media ENABLE ROW LEVEL SECURITY;
+ALTER TABLE guests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rsvps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE wishes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
-ALTER TABLE coin_ledger ENABLE ROW LEVEL SECURITY;
-ALTER TABLE templates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invitation_view_stats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coin_packages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vouchers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE voucher_redemptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payment_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE coin_ledger ENABLE ROW LEVEL SECURITY;
+ALTER TABLE coin_adjustments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE refunds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- 8.1 Public Read Policies
 DROP POLICY IF EXISTS p_public_read_active_templates ON templates;
@@ -952,14 +986,136 @@ CREATE POLICY p_public_read_active_coin_packages ON coin_packages FOR SELECT USI
 DROP POLICY IF EXISTS p_public_read_public_settings ON app_settings;
 CREATE POLICY p_public_read_public_settings ON app_settings FOR SELECT USING (is_public = TRUE);
 
+DROP POLICY IF EXISTS p_public_read_published_invitations ON invitations;
+CREATE POLICY p_public_read_published_invitations ON invitations
+    FOR SELECT USING (status IN ('published', 'ended'));
+
 DROP POLICY IF EXISTS p_public_read_visible_wishes ON wishes;
-CREATE POLICY p_public_read_visible_wishes ON wishes FOR SELECT USING (is_visible = TRUE);
+CREATE POLICY p_public_read_visible_wishes ON wishes
+    FOR SELECT USING (
+        is_visible = TRUE
+        AND EXISTS (
+            SELECT 1 FROM invitations i
+            WHERE i.id = wishes.invitation_id AND i.status IN ('published', 'ended')
+        )
+    );
 
 DROP POLICY IF EXISTS p_public_insert_rsvps ON rsvps;
-CREATE POLICY p_public_insert_rsvps ON rsvps FOR INSERT WITH CHECK (TRUE);
+CREATE POLICY p_public_insert_rsvps ON rsvps
+    FOR INSERT WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM invitations i
+            WHERE i.id = rsvps.invitation_id
+              AND i.status = 'published'
+              AND (i.expires_at IS NULL OR i.expires_at >= NOW())
+        )
+    );
 
 DROP POLICY IF EXISTS p_public_insert_wishes ON wishes;
-CREATE POLICY p_public_insert_wishes ON wishes FOR INSERT WITH CHECK (TRUE);
+CREATE POLICY p_public_insert_wishes ON wishes
+    FOR INSERT WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM invitations i
+            WHERE i.id = wishes.invitation_id
+              AND i.status = 'published'
+              AND (i.expires_at IS NULL OR i.expires_at >= NOW())
+        )
+    );
+
+-- 8.2 Owner Policies (auth.uid() via JWT sub claim)
+DROP POLICY IF EXISTS p_owner_profiles_select ON profiles;
+CREATE POLICY p_owner_profiles_select ON profiles
+    FOR SELECT USING (id::text = current_setting('request.jwt.claim.sub', true));
+
+DROP POLICY IF EXISTS p_owner_profiles_update ON profiles;
+CREATE POLICY p_owner_profiles_update ON profiles
+    FOR UPDATE USING (id::text = current_setting('request.jwt.claim.sub', true));
+
+DROP POLICY IF EXISTS p_owner_wallets_select ON coin_wallets;
+CREATE POLICY p_owner_wallets_select ON coin_wallets
+    FOR SELECT USING (user_id::text = current_setting('request.jwt.claim.sub', true));
+
+DROP POLICY IF EXISTS p_owner_invitations_all ON invitations;
+CREATE POLICY p_owner_invitations_all ON invitations
+    FOR ALL USING (user_id::text = current_setting('request.jwt.claim.sub', true))
+    WITH CHECK (user_id::text = current_setting('request.jwt.claim.sub', true));
+
+DROP POLICY IF EXISTS p_owner_rsvps_select ON rsvps;
+CREATE POLICY p_owner_rsvps_select ON rsvps
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM invitations i
+            WHERE i.id = rsvps.invitation_id
+              AND i.user_id::text = current_setting('request.jwt.claim.sub', true)
+        )
+    );
+
+DROP POLICY IF EXISTS p_owner_orders_select ON orders;
+CREATE POLICY p_owner_orders_select ON orders
+    FOR SELECT USING (user_id::text = current_setting('request.jwt.claim.sub', true));
+
+DROP POLICY IF EXISTS p_owner_ledger_select ON coin_ledger;
+CREATE POLICY p_owner_ledger_select ON coin_ledger
+    FOR SELECT USING (user_id::text = current_setting('request.jwt.claim.sub', true));
+
+-- 8.3 Restrict Reconciliation Views to service_role
+REVOKE ALL ON v_coin_reconciliation FROM PUBLIC;
+REVOKE ALL ON v_orders_missing_credit FROM PUBLIC;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        REVOKE ALL ON v_coin_reconciliation FROM anon;
+        REVOKE ALL ON v_orders_missing_credit FROM anon;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        REVOKE ALL ON v_coin_reconciliation FROM authenticated;
+        REVOKE ALL ON v_orders_missing_credit FROM authenticated;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+        GRANT SELECT ON v_coin_reconciliation TO service_role;
+        GRANT SELECT ON v_orders_missing_credit TO service_role;
+    END IF;
+END $$;
+
+-- 8.4 Auth User Bootstrap Trigger (provisions profiles + coin_wallets on signup)
+CREATE OR REPLACE FUNCTION handle_new_auth_user()
+RETURNS TRIGGER
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+    INSERT INTO public.profiles (id, email, full_name, status, free_quota_used)
+    VALUES (
+        NEW.id,
+        COALESCE(NEW.email, ''),
+        COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(COALESCE(NEW.email, 'pengguna'), '@', 1)),
+        'active',
+        0
+    )
+    ON CONFLICT (id) DO NOTHING;
+
+    INSERT INTO public.coin_wallets (user_id, balance)
+    VALUES (NEW.id, 0)
+    ON CONFLICT (user_id) DO NOTHING;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+REVOKE ALL ON FUNCTION handle_new_auth_user() FROM PUBLIC;
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'auth' AND table_name = 'users'
+    ) THEN
+        DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+        CREATE TRIGGER on_auth_user_created
+            AFTER INSERT ON auth.users
+            FOR EACH ROW EXECUTE FUNCTION handle_new_auth_user();
+    END IF;
+END $$;
 
 -- 9. SEED DATA
 
@@ -990,12 +1146,25 @@ INSERT INTO categories (name, slug, sort_order, is_active) VALUES
     ('Kolega & Reuni', 'kolega-reuni', 5, true)
 ON CONFLICT (slug) DO NOTHING;
 
-INSERT INTO coin_packages (name, coins, price_idr, badge, sort_order, is_active) VALUES
-    ('Starter', 5, 50000, NULL, 1, true),
-    ('Populer', 12, 99000, 'Populer', 2, true),
-    ('Hemat', 25, 189000, 'Hemat', 3, true),
-    ('Pro EO', 60, 399000, 'Terbaik', 4, true)
-ON CONFLICT DO NOTHING;
+INSERT INTO coin_packages (slug, name, coins, price_idr, badge, sort_order, is_active) VALUES
+    ('starter', 'Starter', 5, 50000, NULL, 1, true),
+    ('populer', 'Populer', 12, 99000, 'Populer', 2, true),
+    ('hemat', 'Hemat', 25, 189000, 'Hemat', 3, true),
+    ('pro-eo', 'Pro EO', 60, 399000, 'Terbaik', 4, true)
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO templates (name, slug, description, tier, coin_cost, component_key, is_active, is_featured, badge, sort_order) VALUES
+    ('Daun Rimba Klasik', 'daun-rimba-klasik', 'Tipografi serif di atas kertas krem hangat dengan aksen garis daun pakis hutan.', 'free', 0, 'garden', true, true, 'Gratis', 1),
+    ('Serat Kayu Jati', 'serat-kayu-jati', 'Nuansa nusantara hangat dengan ornamen batik geometris dan bingkai tradisional.', 'free', 0, 'nusantara', true, true, 'Gratis', 2),
+    ('Linen Embun Pagi', 'linen-embun-pagi', 'Editorial bersih berlatar linen gading dengan fokus tipografi elegan.', 'free', 0, 'ivory', true, false, 'Gratis', 3),
+    ('Kebun Ceria Anak', 'kebun-ceria-anak', 'Palet terakota bohemian hangat untuk perayaan ulang tahun dan keluarga.', 'free', 0, 'boho', true, false, 'Gratis', 4),
+    ('Tasyakuran Aqiqah Sage', 'tasyakuran-aqiqah-sage', 'Desain teduh bernuansa biru laut lembut untuk aqiqah dan syukuran.', 'free', 0, 'ocean', true, false, 'Gratis', 5),
+    ('Lembar Akademik Zaitun', 'lembar-akademik-zaitun', 'Minimalis monokrom modern untuk wisuda dan acara formal.', 'free', 0, 'mono', true, false, 'Gratis', 6),
+    ('Temu Kolega Terakota', 'temu-kolega-terakota', 'Sentuhan sakura lembut dan terstruktur untuk temu kolega dan reuni.', 'free', 0, 'sakura', true, false, 'Gratis', 7),
+    ('Zamrud Pusaka Nusantara', 'zamrud-pusaka-nusantara', 'Kemewahan zamrud dan aksen emas untuk resepsi pernikahan istimewa.', 'premium_1', 5, 'emerald', true, true, 'Premium', 8),
+    ('Kanopi Atelier Botani', 'kanopi-atelier-botani', 'Floral merah muda lembut bergaya atelier untuk momen romantis dan perayaan.', 'premium_1', 5, 'fleur', true, true, 'Premium', 9),
+    ('Solstis Kertas Artisan', 'solstis-kertas-artisan', 'Langit malam biru dongker dan ornamen celestial untuk undangan eksklusif.', 'premium_2', 10, 'celestial', true, true, 'Premium Plus', 10)
+ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO reserved_slugs (slug) VALUES
     ('admin'), ('api'), ('dashboard'), ('editor'), ('login'),

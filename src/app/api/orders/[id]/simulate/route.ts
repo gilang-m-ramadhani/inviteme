@@ -14,6 +14,16 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Block payment simulation in production unless explicitly opted in for sandbox testing (H02)
+  const allowSimulation =
+    process.env.NODE_ENV !== 'production' ||
+    process.env.ENABLE_PAYMENT_SIMULATOR === 'true';
+  if (!allowSimulation) {
+    return apiForbidden(
+      'Endpoint simulasi pembayaran tidak tersedia di lingkungan production.'
+    );
+  }
+
   const user = await getAuthUser(req);
   if (!user) return apiUnauthorized();
 

@@ -127,8 +127,63 @@ export default function EditorPage({
     invitation.templateId
   );
 
-  const handleCoverPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadCompressedImageToServer = async (
+    file: File,
+    quality: number
+  ): Promise<string | null> => {
+    const blob = await new Promise<Blob | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 960;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            resolve(file);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((out) => resolve(out || file), "image/jpeg", quality);
+        };
+        img.onerror = () => resolve(file);
+        if (typeof reader.result === "string") img.src = reader.result;
+        else resolve(file);
+      };
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    });
+
+    if (!blob) return null;
+    const formData = new FormData();
+    const uploadFile = new File(
+      [blob],
+      file.name.replace(/\.[^.]+$/, "") + ".jpg",
+      { type: blob.type || "image/jpeg" }
+    );
+    formData.append("file", uploadFile);
+    formData.append("invitationId", invitation.id);
+
+    const res = await fetch("/api/media/upload", {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    });
+    const payload = await res.json();
+    if (!res.ok || !payload?.ok || !payload?.data?.url) {
+      throw new Error(payload?.error || "Gagal mengunggah foto ke server.");
+    }
+    return payload.data.url as string;
+  };
+
+  const handleCoverPhotoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadError(null);
     const allowed = ["image/jpeg", "image/png", "image/webp"];
@@ -143,32 +198,26 @@ export default function EditorPage({
       );
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 960;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL("image/jpeg", 0.82);
-          handleFieldChange("coverPhotoUrl", compressed);
-        }
-      };
-      if (typeof reader.result === "string") img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+    setSaveFeedback("Mengunggah foto sampul...");
+    try {
+      const uploadedUrl = await uploadCompressedImageToServer(file, 0.82);
+      if (uploadedUrl) {
+        handleFieldChange("coverPhotoUrl", uploadedUrl);
+        setSaveFeedback("Foto sampul terunggah dan tersimpan.");
+      }
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Gagal mengunggah foto sampul."
+      );
+      setSaveFeedback("");
+    }
   };
 
-  const handleGalleryPhotoUpload = (
+  const handleGalleryPhotoUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadError(null);
     if (invitation.data.galleryItems.length >= settings.maxPhotosPerInvitation) {
@@ -189,40 +238,32 @@ export default function EditorPage({
       );
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 960;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL("image/jpeg", 0.8);
-          const nextIdx = invitation.data.galleryItems.length + 1;
-          const nextItems = [
-            ...invitation.data.galleryItems,
-            {
-              id: `gal-${Date.now()}`,
-              caption: file.name.replace(/\.[^.]+$/, "") || `Momen ${nextIdx}`,
-              aspectLabel: "4:5 Potret",
-              fileSizeMb: Number((file.size / (1024 * 1024)).toFixed(2)),
-              imageUrl: compressed,
-            },
-          ];
-          updateInvitationDraft(invitation.id, {
-            data: { galleryItems: nextItems },
-          });
-          setSaveFeedback("Foto galeri tersimpan otomatis.");
-        }
-      };
-      if (typeof reader.result === "string") img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+    setSaveFeedback("Mengunggah foto galeri...");
+    try {
+      const uploadedUrl = await uploadCompressedImageToServer(file, 0.8);
+      if (uploadedUrl) {
+        const nextIdx = invitation.data.galleryItems.length + 1;
+        const nextItems = [
+          ...invitation.data.galleryItems,
+          {
+            id: `gal-${Date.now()}`,
+            caption: file.name.replace(/\.[^.]+$/, "") || `Momen ${nextIdx}`,
+            aspectLabel: "4:5 Potret",
+            fileSizeMb: Number((file.size / (1024 * 1024)).toFixed(2)),
+            imageUrl: uploadedUrl,
+          },
+        ];
+        updateInvitationDraft(invitation.id, {
+          data: { galleryItems: nextItems },
+        });
+        setSaveFeedback("Foto galeri terunggah dan tersimpan otomatis.");
+      }
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Gagal mengunggah foto galeri."
+      );
+      setSaveFeedback("");
+    }
   };
 
   const handleFieldChange = (

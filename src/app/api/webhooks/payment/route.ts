@@ -30,11 +30,19 @@ export async function POST(req: NextRequest) {
       }
 
       if (xenditPayload.status === 'PAID') {
+        const expectedAmount =
+          typeof (rawBody as { amount?: number }).amount === 'number'
+            ? (rawBody as { amount?: number }).amount
+            : undefined;
         const res = mockDb.processPaidOrder(
           xenditPayload.external_id,
           xenditPayload.payment_method || 'xendit',
-          xenditPayload.paid_at || new Date().toISOString()
+          xenditPayload.paid_at || new Date().toISOString(),
+          expectedAmount
         );
+        if (!res.ok) {
+          return apiError(res.error || 'Rekonsiliasi pesanan gagal.', 'bad_request', 400);
+        }
         return apiSuccess({ received: true, processed: res.ok, orderId: xenditPayload.external_id });
       }
 
@@ -55,11 +63,18 @@ export async function POST(req: NextRequest) {
       );
 
       if (isPaid) {
+        const parsedAmount = midtransPayload.gross_amount
+          ? Math.round(Number(midtransPayload.gross_amount))
+          : undefined;
         const res = mockDb.processPaidOrder(
           midtransPayload.order_id,
           midtransPayload.payment_type || 'midtrans',
-          midtransPayload.transaction_time || new Date().toISOString()
+          midtransPayload.transaction_time || new Date().toISOString(),
+          Number.isFinite(parsedAmount) ? parsedAmount : undefined
         );
+        if (!res.ok) {
+          return apiError(res.error || 'Rekonsiliasi pesanan gagal.', 'bad_request', 400);
+        }
         return apiSuccess({ received: true, processed: res.ok, orderId: midtransPayload.order_id });
       }
 

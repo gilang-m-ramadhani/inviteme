@@ -48,20 +48,7 @@ function loadServerPublicData(
     updatedAt: pub.invitation.updated_at,
   };
 
-  const mappedRsvps: RSVPItem[] = pub.rsvps.map((r) => ({
-    id: r.id,
-    invitationId: r.invitation_id,
-    guestName: r.name,
-    attendance:
-      r.status === "attending"
-        ? "hadir"
-        : r.status === "not_attending"
-        ? "tidak_hadir"
-        : "masih_ragu",
-    paxCount: r.guest_count,
-    createdAt: r.created_at,
-  }));
-
+  // Individual RSVP rows are private to the invitation owner (H04) and never serialized into public SSR HTML.
   const mappedWishes: WishItem[] = pub.wishes.map((w) => ({
     id: w.id,
     invitationId: w.invitation_id,
@@ -74,7 +61,7 @@ function loadServerPublicData(
   return {
     invitation: mappedInv,
     template: matchedTpl,
-    rsvps: mappedRsvps,
+    rsvps: [],
     wishes: mappedWishes,
   };
 }

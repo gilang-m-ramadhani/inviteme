@@ -374,14 +374,22 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
         setAuthLoading(false);
       });
 
-    // Sync public app settings from backend API
+    // Sync all public app settings from backend API (H08)
     apiClient.public.getSettings().then((res) => {
       if (res.ok && res.data) {
+        const s = res.data as Record<string, unknown>;
         setSettings((prev) => ({
           ...prev,
-          maintenanceMode: Boolean(res.data?.maintenance_mode ?? prev.maintenanceMode),
-          defaultFreeQuota: Number(res.data?.free_invitation_quota ?? prev.defaultFreeQuota),
-          baseInvitationCoinCost: Number(res.data?.coin_cost_invitation ?? prev.baseInvitationCoinCost),
+          maintenanceMode: Boolean(s.maintenance_mode ?? s.maintenanceMode ?? prev.maintenanceMode),
+          defaultFreeQuota: Number(s.free_invitation_quota ?? s.defaultFreeQuota ?? prev.defaultFreeQuota),
+          baseInvitationCoinCost: Number(s.coin_cost_invitation ?? s.baseInvitationCoinCost ?? prev.baseInvitationCoinCost),
+          premium1CoinSurcharge: Number(s.coin_cost_premium_default ?? s.premium1CoinSurcharge ?? prev.premium1CoinSurcharge),
+          premium2CoinSurcharge: Number(s.coin_cost_premium_plus_default ?? s.premium2CoinSurcharge ?? prev.premium2CoinSurcharge),
+          extensionCoinCost: Number(s.coin_cost_extension ?? s.extensionCoinCost ?? prev.extensionCoinCost),
+          extensionMonths: Number(s.extension_months ?? s.extensionMonths ?? prev.extensionMonths),
+          activeDaysAfterEvent: Number(s.active_days_after_event ?? s.activeDaysAfterEvent ?? prev.activeDaysAfterEvent),
+          maxPhotoSizeMb: Number(s.upload_max_photo_mb ?? s.maxPhotoSizeMb ?? prev.maxPhotoSizeMb),
+          maxPhotosPerInvitation: Number(s.upload_max_photos ?? s.maxPhotosPerInvitation ?? prev.maxPhotosPerInvitation),
         }));
       }
     }).catch(() => {});

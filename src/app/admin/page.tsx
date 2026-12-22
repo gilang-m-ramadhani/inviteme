@@ -49,8 +49,10 @@ export default function AdminDashboardPage() {
   } = useInvitme();
 
   const [activeTab, setActiveTab] = useState<AdminModuleTab>("overview");
-  const [require2faLock, setRequire2faLock] = useState(false);
-  const [totpInput, setTotpInput] = useState("123456");
+  const [require2faLock, setRequire2faLock] = useState(true);
+  const [totpInput, setTotpInput] = useState("");
+  const [mfaError, setMfaError] = useState<string | null>(null);
+  const [mfaVerifying, setMfaVerifying] = useState(false);
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     text: string;
@@ -175,10 +177,33 @@ export default function AdminDashboardPage() {
             Halaman pengelolaan sistem memerlukan kode autentikator 6 digit.
           </p>
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              if (totpInput.trim().length === 6) {
-                setRequire2faLock(false);
+              setMfaError(null);
+              if (totpInput.trim().length !== 6) {
+                setMfaError("Masukkan 6 digit kode autentikator.");
+                return;
+              }
+              setMfaVerifying(true);
+              try {
+                const res = await fetch("/api/admin/mfa/verify", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  credentials: "include",
+                  body: JSON.stringify({ code: totpInput.trim() }),
+                });
+                const payload = await res.json();
+                if (!res.ok || !payload?.ok) {
+                  setMfaError(
+                    payload?.error || "Verifikasi dua langkah ditolak server."
+                  );
+                } else {
+                  setRequire2faLock(false);
+                }
+              } catch {
+                setMfaError("Gagal menghubungi server untuk verifikasi MFA.");
+              } finally {
+                setMfaVerifying(false);
               }
             }}
             className="space-y-3"
@@ -193,15 +218,25 @@ export default function AdminDashboardPage() {
               <input
                 id="admin-totp"
                 type="text"
+                inputMode="numeric"
                 maxLength={6}
                 value={totpInput}
-                onChange={(e) => setTotpInput(e.target.value)}
+                onChange={(e) => setTotpInput(e.target.value.replace(/\D/g, ""))}
                 className="gl-input font-mono-code text-center text-lg tracking-widest"
                 required
               />
             </div>
-            <button type="submit" className="gl-btn-primary text-sm w-full">
-              Verifikasi &amp; Buka Panel
+            {mfaError && (
+              <p className="text-xs text-[var(--gl-error)] font-medium">
+                {mfaError}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={mfaVerifying}
+              className="gl-btn-primary text-sm w-full"
+            >
+              {mfaVerifying ? "Memverifikasi..." : "Verifikasi & Buka Panel"}
             </button>
           </form>
         </div>

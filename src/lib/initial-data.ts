@@ -1049,7 +1049,7 @@ export const INITIAL_APP_SETTINGS: AppSettings = {
   activeDaysAfterEvent: 30,
   manualAdjustApprovalThreshold: 5,
   maxFreeTemplatesWarningLimit: 7,
-  maxPhotoSizeMb: 2,
-  maxPhotosPerInvitation: 8,
+  maxPhotoSizeMb: 5,
+  maxPhotosPerInvitation: 20,
   maintenanceMode: false,
 };

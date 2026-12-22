@@ -18,6 +18,7 @@
 /InviteMe-Premium-Renderer-v2/
 .inviteme-store.json
 .inviteme-store.json.tmp
+/public/uploads/
 
 # debug
 npm-debug.log*

@@ -8,8 +8,7 @@ import { PaymentMethod } from "@/types/invitme";
 import { UIStateWrapper } from "@/components/UIStateView";
 
 const SHOW_DEV_SIMULATION =
-  process.env.NEXT_PUBLIC_DEV_TOOLS === "true" ||
-  process.env.NODE_ENV !== "production";
+  process.env.NEXT_PUBLIC_ENABLE_PAYMENT_SIMULATOR === "true";
 
 const PAYMENT_METHODS: {
   id: PaymentMethod;

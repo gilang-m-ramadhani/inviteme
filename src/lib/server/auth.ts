@@ -13,6 +13,28 @@ export interface AuthUser {
   adminRole?: AdminRole;
   isSuspended: boolean;
   freeQuotaUsed: number;
+  mfaVerified: boolean;
+}
+
+const MFA_MAX_AGE_SECONDS = 60 * 60 * 12; // 12 hours
+
+function isMfaTimestampFresh(mfaVerifiedAt?: number): boolean {
+  if (!mfaVerifiedAt) return false;
+  const now = Math.floor(Date.now() / 1000);
+  return now - mfaVerifiedAt <= MFA_MAX_AGE_SECONDS;
+}
+
+function hasSupabaseAal2(jwt: string): boolean {
+  try {
+    const parts = jwt.split('.');
+    if (parts.length !== 3) return false;
+    const payload = JSON.parse(
+      Buffer.from(parts[1], 'base64url').toString('utf8')
+    ) as { aal?: string };
+    return payload.aal === 'aal2';
+  } catch {
+    return false;
+  }
 }
 
 export async function getAuthUser(req: NextRequest): Promise<AuthUser | null> {
@@ -37,6 +59,7 @@ export async function getAuthUser(req: NextRequest): Promise<AuthUser | null> {
             adminRole: mockDb.getAdminRole(data.user.id),
             isSuspended: profile?.status === 'suspended',
             freeQuotaUsed: profile?.free_quota_used ?? 0,
+            mfaVerified: hasSupabaseAal2(token),
           };
         }
       }
@@ -57,6 +80,7 @@ export async function getAuthUser(req: NextRequest): Promise<AuthUser | null> {
       adminRole: mockDb.getAdminRole(profile.id),
       isSuspended: profile.status === 'suspended',
       freeQuotaUsed: profile.free_quota_used,
+      mfaVerified: isMfaTimestampFresh(session.mfaVerifiedAt),
     };
   }
 
@@ -75,6 +99,7 @@ export async function getAuthUser(req: NextRequest): Promise<AuthUser | null> {
         adminRole: mockDb.getAdminRole(headerUserId),
         isSuspended: profile.status === 'suspended',
         freeQuotaUsed: profile.free_quota_used,
+        mfaVerified: true,
       };
     }
   }
@@ -85,10 +110,14 @@ export async function getAuthUser(req: NextRequest): Promise<AuthUser | null> {
 export function checkAdminAccess(
   user: AuthUser | null,
   allowedRoles?: AdminRole[],
-  req?: NextRequest
+  _req?: NextRequest
 ): { ok: boolean; reason?: string } {
   if (!user) {
     return { ok: false, reason: 'not_authenticated' };
+  }
+
+  if (user.isSuspended) {
+    return { ok: false, reason: 'account_suspended' };
   }
 
   if (user.role !== 'admin' || !user.adminRole) {
@@ -104,12 +133,9 @@ export function checkAdminAccess(
     }
   }
 
-  if (req) {
-    const twoFactorCode = req.headers.get('x-admin-2fa');
-    const validPins = ['123456', '246810', '888999'];
-    if (twoFactorCode && !validPins.includes(twoFactorCode.trim())) {
-      return { ok: false, reason: 'invalid_2fa' };
-    }
+  // Enforce server-verified MFA (Supabase AAL2 or verified HttpOnly MFA session claim)
+  if (!user.mfaVerified) {
+    return { ok: false, reason: 'mfa_required' };
   }
 
   return { ok: true };

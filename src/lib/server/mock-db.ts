@@ -557,12 +557,12 @@ class MockDatabase {
     invitationId?: string | null;
     note?: string | null;
     actorId?: string | null;
-  }): { ok: boolean; newBalance: number; error?: string } {
+  }): { ok: boolean; newBalance: number; idempotentHit?: boolean; error?: string } {
     // 1. Check idempotency
     const existing = this.ledger.find((l) => l.idempotency_key === params.idempotencyKey);
     if (existing) {
       const balance = this.wallets.get(params.userId)?.balance ?? 0;
-      return { ok: true, newBalance: balance };
+      return { ok: true, newBalance: balance, idempotentHit: true };
     }
 
     const currentWallet = this.wallets.get(params.userId);
@@ -913,17 +913,22 @@ class MockDatabase {
   }
 
   public extendInvitation(invitationId: string, requestId: string) {
+    this.reloadIfChanged();
     const inv = this.invitations.get(invitationId);
     if (!inv) return { ok: false, error: 'invitation_not_found' };
+    if (inv.status !== 'published' && inv.status !== 'ended') {
+      return { ok: false, error: 'invalid_status' };
+    }
 
     const cost = this.getSetting('extensionCoinCost', 2);
     const months = this.getSetting('extensionMonths', 6);
+    const idempotencyKey = `extend:${inv.id}:${requestId}`;
 
     const ledgerRes = this.applyCoinLedger({
       userId: inv.user_id,
       type: 'spend',
       amount: -cost,
-      idempotencyKey: `extend:${requestId}`,
+      idempotencyKey,
       invitationId: inv.id,
       note: `Perpanjangan masa aktif +${months} bulan untuk ${inv.title}`,
       actorId: inv.user_id,
@@ -931,6 +936,11 @@ class MockDatabase {
 
     if (!ledgerRes.ok) {
       return { ok: false, error: ledgerRes.error || 'insufficient_coins' };
+    }
+
+    // H06: Do NOT re-apply extension duration or coin spend on idempotent retry
+    if (ledgerRes.idempotentHit) {
+      return { ok: true, invitation: inv, idempotent: true };
     }
 
     const currentExpiry = inv.expires_at ? new Date(inv.expires_at).getTime() : Date.now();
@@ -957,16 +967,41 @@ class MockDatabase {
     if (!inv) return null;
     if (inv.status !== 'published' && inv.status !== 'ended') return null;
 
-    const tpl = this.templates.get(inv.template_id);
-    const rsvps = this.rsvps.filter((r) => r.invitation_id === inv.id);
-    const wishes = this.wishes.filter((w) => w.invitation_id === inv.id && w.is_visible);
+    // Enforce expiration on read even before scheduled cron runs (H05)
+    const now = Date.now();
+    let effectiveInv = inv;
+    if (
+      inv.status === 'published' &&
+      inv.expires_at &&
+      new Date(inv.expires_at).getTime() < now
+    ) {
+      effectiveInv = {
+        ...inv,
+        status: 'ended',
+        ended_at: inv.ended_at || new Date(now).toISOString(),
+        updated_at: new Date(now).toISOString(),
+      };
+      this.invitations.set(inv.id, effectiveInv);
+      this.persist();
+    }
+
+    const tpl = this.templates.get(effectiveInv.template_id);
+    const invRsvps = this.rsvps.filter((r) => r.invitation_id === effectiveInv.id);
+    // Do NOT expose individual RSVP rows publicly (H04) — aggregate counts only
+    const rsvpSummary = {
+      attendingCount: invRsvps.filter((r) => r.status === 'attending').length,
+      notAttendingCount: invRsvps.filter((r) => r.status === 'not_attending').length,
+      maybeCount: invRsvps.filter((r) => r.status === 'maybe').length,
+      totalGuests: invRsvps.reduce((sum, r) => sum + (r.status === 'attending' ? r.guest_count : 0), 0),
+    };
+    const wishes = this.wishes.filter((w) => w.invitation_id === effectiveInv.id && w.is_visible);
 
     return {
-      invitation: inv,
+      invitation: effectiveInv,
       template: tpl,
-      rsvps,
+      rsvpSummary,
       wishes,
-      views: this.views.get(inv.id) || 1,
+      views: this.views.get(effectiveInv.id) || 1,
     };
   }
 
@@ -977,6 +1012,15 @@ class MockDatabase {
   }
 
   public submitRsvp(invitationId: string, name: string, status: RsvpStatus, guestCount: number) {
+    this.reloadIfChanged();
+    const inv = this.invitations.get(invitationId);
+    if (!inv || inv.status !== 'published') {
+      return { ok: false, error: 'invitation_not_accepting_responses' };
+    }
+    if (inv.expires_at && new Date(inv.expires_at).getTime() < Date.now()) {
+      return { ok: false, error: 'invitation_expired' };
+    }
+
     const cleanName = name.trim();
     if (!cleanName) return { ok: false, error: 'name_required' };
 
@@ -1013,6 +1057,15 @@ class MockDatabase {
   }
 
   public submitWish(invitationId: string, name: string, message: string) {
+    this.reloadIfChanged();
+    const inv = this.invitations.get(invitationId);
+    if (!inv || inv.status !== 'published') {
+      return { ok: false, error: 'invitation_not_accepting_responses' };
+    }
+    if (inv.expires_at && new Date(inv.expires_at).getTime() < Date.now()) {
+      return { ok: false, error: 'invitation_expired' };
+    }
+
     const cleanName = name.trim();
     const cleanMsg = message.trim();
     if (!cleanName || !cleanMsg) return { ok: false, error: 'name_and_message_required' };
@@ -1103,10 +1156,27 @@ class MockDatabase {
     return { ok: true, order: newOrder };
   }
 
-  public processPaidOrder(orderId: string, paymentMethod = 'qris', paidAt = new Date().toISOString()) {
+  public processPaidOrder(
+    orderId: string,
+    paymentMethod = 'qris',
+    paidAt = new Date().toISOString(),
+    expectedAmountIdr?: number
+  ) {
+    this.reloadIfChanged();
     const ord = this.orders.get(orderId);
     if (!ord) return { ok: false, error: 'order_not_found' };
-    if (ord.status === 'paid') return { ok: true, message: 'already_paid' };
+    if (ord.status === 'paid') return { ok: true, message: 'already_paid', order: ord };
+    if (ord.status !== 'pending') {
+      return { ok: false, error: 'invalid_order_status' };
+    }
+
+    // H02: Reconcile paid amount from gateway webhook against persisted order total
+    if (
+      expectedAmountIdr !== undefined &&
+      Math.round(expectedAmountIdr) !== Math.round(ord.total_idr)
+    ) {
+      return { ok: false, error: 'amount_mismatch' };
+    }
 
     // Idempotent credit
     const purchaseKey = `purchase:${ord.id}`;
@@ -1119,8 +1189,13 @@ class MockDatabase {
       note: `Pembelian koin pesanan ${ord.order_code}`,
     });
 
+    // H06: Never mark order as paid if ledger write failed
+    if (!ledgerRes.ok) {
+      return { ok: false, error: ledgerRes.error || 'ledger_credit_failed' };
+    }
+
     if (ord.bonus_coins > 0) {
-      this.applyCoinLedger({
+      const bonusRes = this.applyCoinLedger({
         userId: ord.user_id,
         type: 'bonus',
         amount: ord.bonus_coins,
@@ -1128,6 +1203,9 @@ class MockDatabase {
         orderId: ord.id,
         note: `Bonus koin pesanan ${ord.order_code}`,
       });
+      if (!bonusRes.ok) {
+        return { ok: false, error: bonusRes.error || 'bonus_credit_failed' };
+      }
     }
 
     const updated: OrderRow = {
@@ -1138,6 +1216,7 @@ class MockDatabase {
       updated_at: new Date().toISOString(),
     };
     this.orders.set(orderId, updated);
+    this.persist();
 
     return { ok: true, order: updated, newBalance: ledgerRes.newBalance };
   }
