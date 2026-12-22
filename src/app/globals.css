@@ -456,6 +456,35 @@ pre,
   animation: gl-carousel-progress 4.5s linear forwards;
 }
 
+/* Smooth Slide-In Reveal & Cover Opening Animations */
+@keyframes gl-slide-up-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.gl-slide-enter {
+  animation: gl-slide-up-enter 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.gl-cover-closing {
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), opacity 380ms ease;
+  transform: translate3d(0, -32px, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gl-slide-track {
+  display: flex;
+  transition: transform 550ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

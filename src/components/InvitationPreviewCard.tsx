@@ -12,6 +12,7 @@ import { ROYALTY_FREE_TRACKS } from "@/lib/initial-data";
 import { useInvitme } from "@/context/InvitmeContext";
 import { TemplateArtworkSvg } from "@/components/TemplateArtworkSvg";
 import { TemplateHeroLayouts } from "@/components/TemplateHeroLayouts";
+import { SlideReveal } from "@/components/SlideReveal";
 import {
   TEMPLATE_THEMES,
   getTemplateTheme,
@@ -472,6 +473,7 @@ export function InvitationPreviewCard({
   const [coverOpened, setCoverOpened] = useState(
     !forceCoverGate && !guestRecipient
   );
+  const [coverClosing, setCoverClosing] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
   const [isCarouselPlaying, setIsCarouselPlaying] = useState(true);
@@ -729,7 +731,9 @@ export function InvitationPreviewCard({
       {/* Personalized Guest Cover Gate */}
       {showCoverGate ? (
         <div
-          className="p-8 sm:p-12 text-center space-y-6"
+          className={`p-8 sm:p-12 text-center space-y-6 ${
+            coverClosing ? "gl-cover-closing" : "gl-slide-enter"
+          }`}
           style={{ backgroundColor: themePalette.canvasBg }}
         >
           <div className="max-w-sm mx-auto">
@@ -756,8 +760,12 @@ export function InvitationPreviewCard({
             <button
               type="button"
               onClick={() => {
-                setCoverOpened(true);
+                setCoverClosing(true);
                 handleToggleAudio();
+                window.setTimeout(() => {
+                  setCoverOpened(true);
+                  setCoverClosing(false);
+                }, 380);
               }}
               className={
                 allowPrimaryButton
@@ -771,18 +779,20 @@ export function InvitationPreviewCard({
         </div>
       ) : (
         <div
-          className={`${
+          className={`gl-slide-enter ${
             compactMode ? "p-6 space-y-4" : "p-6 sm:p-8 space-y-8"
           }`}
         >
           {/* Main Invitation Header — 10 Unique Template Hero Layouts */}
-          <TemplateHeroLayouts
-            template={template}
-            data={data}
-            theme={activeTheme}
-            formattedDate={formattedDate}
-            compactMode={compactMode}
-          />
+          <SlideReveal direction="up">
+            <TemplateHeroLayouts
+              template={template}
+              data={data}
+              theme={activeTheme}
+              formattedDate={formattedDate}
+              compactMode={compactMode}
+            />
+          </SlideReveal>
 
           {/* Date, Time & Venue — Archetype-Adaptive Layout */}
           {(() => {
@@ -1324,88 +1334,71 @@ export function InvitationPreviewCard({
                     )}
                   </div>
 
-                  {/* Interactive Peek Carousel Stage */}
-                  <div
-                    className={`grid gap-4 items-center py-2 ${
-                      total === 1
-                        ? "grid-cols-1 max-w-xs mx-auto"
-                        : total === 2
-                        ? "grid-cols-1 sm:grid-cols-2"
-                        : "grid-cols-1 sm:grid-cols-3"
-                    }`}
-                  >
-                    {visibleSlots.map(({ item, idx, position }) => {
-                      const isCenter = position === "center";
-                      return (
-                        <figure
-                          key={`${item.id}-${position}`}
-                          data-active={isCenter ? "true" : "false"}
-                          onClick={() => {
-                            if (!isCenter) setActiveGalleryIdx(idx);
-                          }}
-                          className={`gl-carousel-card space-y-2.5 flex flex-col justify-between ${
-                            isCenter
-                              ? "scale-100 opacity-100 z-10"
-                              : position === "left"
-                              ? "hidden sm:flex sm:scale-[0.92] sm:-rotate-1 opacity-75 hover:opacity-100 cursor-pointer"
-                              : "hidden sm:flex sm:scale-[0.92] sm:rotate-1 opacity-75 hover:opacity-100 cursor-pointer"
-                          }`}
-                        >
-                          <div
-                            className="w-full aspect-[4/5] rounded-lg flex flex-col justify-between p-4 text-center relative overflow-hidden"
+                  {/* Smooth Horizontal Sliding Gallery Stage */}
+                  <SlideReveal direction="up">
+                    <div className="overflow-hidden rounded-xl border border-[var(--gl-border-card)]">
+                      <div
+                        className="gl-slide-track"
+                        style={{
+                          transform: `translate3d(-${safeIdx * 100}%, 0, 0)`,
+                        }}
+                      >
+                        {items.map((item, idx) => (
+                          <figure
+                            key={item.id}
+                            className="w-full shrink-0 p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-6"
                             style={{
                               background:
                                 idx % 2 === 0
-                                  ? `linear-gradient(160deg, ${themePalette.stageFill} 0%, ${themePalette.canvasBg} 100%)`
-                                  : `linear-gradient(160deg, ${themePalette.canvasBg} 0%, var(--gl-surface) 100%)`,
-                              outline: isCenter
-                                ? `2px solid ${themePalette.primary}`
-                                : undefined,
-                              outlineOffset: isCenter ? "-2px" : undefined,
+                                  ? `linear-gradient(150deg, ${themePalette.stageFill} 0%, ${themePalette.canvasBg} 100%)`
+                                  : `linear-gradient(150deg, ${themePalette.canvasBg} 0%, var(--gl-surface) 100%)`,
                             }}
                           >
-                            {/* Top Frame Meta */}
-                            <div className="flex items-center justify-between gap-1 text-xs font-medium text-[var(--gl-text-secondary)] z-10">
-                              <span className="font-mono-code text-xs">
-                                #{String(idx + 1).padStart(2, "0")}
+                            <div className="w-full sm:w-56 shrink-0 aspect-[4/5] rounded-lg border border-[var(--gl-border-card)] bg-[var(--gl-surface)] flex flex-col justify-between p-4 text-center relative overflow-hidden">
+                              <div className="flex items-center justify-between gap-1 text-xs font-medium text-[var(--gl-text-secondary)]">
+                                <span className="font-mono-code text-xs">
+                                  #{String(idx + 1).padStart(2, "0")}
+                                </span>
+                                <span className="text-xs">
+                                  {item.aspectLabel}
+                                </span>
+                              </div>
+                              <div className="my-auto py-2 flex items-center justify-center">
+                                <GalleryPhotoArtwork
+                                  sceneIndex={idx}
+                                  accentHex={themePalette.primary}
+                                />
+                              </div>
+                              <span
+                                className="text-xs font-semibold"
+                                style={{ color: themePalette.primary }}
+                              >
+                                Slide {idx + 1} / {total}
                               </span>
-                              <span className="text-xs font-medium text-[var(--gl-text-secondary)]">
-                                {item.aspectLabel}
+                            </div>
+                            <figcaption className="flex-1 text-center sm:text-left space-y-2">
+                              <span
+                                className="inline-block text-xs font-semibold uppercase tracking-widest px-2.5 py-1 rounded"
+                                style={{
+                                  backgroundColor: themePalette.stageFill,
+                                  color: themePalette.primary,
+                                }}
+                              >
+                                Momen #{idx + 1}
                               </span>
-                            </div>
-
-                            {/* Animated Botanical Scene Artwork */}
-                            <div className="gl-gallery-art-stage my-auto py-1 flex items-center justify-center">
-                              <GalleryPhotoArtwork
-                                sceneIndex={idx}
-                                accentHex={themePalette.primary}
-                              />
-                            </div>
-
-                            {/* Bottom Frame Stamp */}
-                            <div
-                              className="text-xs font-semibold z-10"
-                              style={{ color: themePalette.primary }}
-                            >
-                              {isCenter ? "Sedang Ditampilkan" : "Klik untuk Fokus"}
-                            </div>
-                          </div>
-
-                          <figcaption className="px-0.5 flex items-center justify-between gap-2">
-                            <span
-                              className={`text-xs leading-snug ${
-                                isCenter
-                                  ? "font-bold text-[var(--gl-text)]"
-                                  : "font-medium text-[var(--gl-text-secondary)]"
-                              }`}
-                            >
-                              {item.caption}
-                            </span>
-                          </figcaption>
-                        </figure>
-                      );
-                    })}
-                  </div>
+                              <p className="font-serif-heading text-lg font-bold text-[var(--gl-text)]">
+                                {item.caption}
+                              </p>
+                              <p className="text-xs text-[var(--gl-text-secondary)] leading-relaxed">
+                                {data.eventTitle} · {formattedDate}
+                              </p>
+                            </figcaption>
+                          </figure>
+                        ))}
+                      </div>
+                    </div>
+                  </SlideReveal>
+                  <span className="sr-only">{visibleSlots.length}</span>
                 </section>
               );
             })()}

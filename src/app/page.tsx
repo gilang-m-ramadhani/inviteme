@@ -17,6 +17,8 @@ import {
   getTemplateLayoutLabel,
 } from "@/components/InvitationPreviewCard";
 import { UIStateWrapper } from "@/components/UIStateView";
+import { TemplateCatalogSlider } from "@/components/TemplateCatalogSlider";
+import { SlideReveal } from "@/components/SlideReveal";
 
 export default function HomePage() {
   const router = useRouter();
@@ -34,6 +36,9 @@ export default function HomePage() {
     EventCategorySlug | "all"
   >("all");
   const [selectedTier, setSelectedTier] = useState<TemplateTier | "all">("all");
+  const [catalogViewMode, setCatalogViewMode] = useState<"slider" | "grid">(
+    "slider"
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [heroTemplateId, setHeroTemplateId] = useState("tpl-01");
   const [previewModalTemplate, setPreviewModalTemplate] =
@@ -333,31 +338,58 @@ export default function HomePage() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--gl-border-card)]">
-            {(
-              [
-                { val: "all", label: "Semua Tingkat" },
-                { val: "free", label: "Dasar (Tanpa Tambahan Koin)" },
-                {
-                  val: "premium_1",
-                  label: `Premium (+${settings.premium1CoinSurcharge} Koin)`,
-                },
-                {
-                  val: "premium_2",
-                  label: `Premium Plus (+${settings.premium2CoinSurcharge} Koin)`,
-                },
-              ] as const
-            ).map((t) => (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--gl-border-card)]">
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { val: "all", label: "Semua Tingkat" },
+                  { val: "free", label: "Dasar (Tanpa Tambahan Koin)" },
+                  {
+                    val: "premium_1",
+                    label: `Premium (+${settings.premium1CoinSurcharge} Koin)`,
+                  },
+                  {
+                    val: "premium_2",
+                    label: `Premium Plus (+${settings.premium2CoinSurcharge} Koin)`,
+                  },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.val}
+                  type="button"
+                  onClick={() => setSelectedTier(t.val)}
+                  data-selected={selectedTier === t.val}
+                  className="gl-filter-chip"
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div
+              className="flex items-center gap-1.5"
+              role="group"
+              aria-label="Mode tampilan katalog"
+            >
               <button
-                key={t.val}
                 type="button"
-                onClick={() => setSelectedTier(t.val)}
-                data-selected={selectedTier === t.val}
-                className="gl-filter-chip"
+                aria-pressed={catalogViewMode === "slider"}
+                data-selected={catalogViewMode === "slider"}
+                onClick={() => setCatalogViewMode("slider")}
+                className="gl-filter-chip text-xs"
               >
-                {t.label}
+                Mode Slide
               </button>
-            ))}
+              <button
+                type="button"
+                aria-pressed={catalogViewMode === "grid"}
+                data-selected={catalogViewMode === "grid"}
+                onClick={() => setCatalogViewMode("grid")}
+                className="gl-filter-chip text-xs"
+              >
+                Mode Grid
+              </button>
+            </div>
           </div>
         </div>
 
@@ -375,6 +407,15 @@ export default function HomePage() {
           errorDescription="Terjadi kendala saat mengambil daftar template. Silakan muat ulang tampilan."
           isDataEmpty={filteredTemplates.length === 0}
         >
+          {catalogViewMode === "slider" ? (
+            <SlideReveal direction="up">
+              <TemplateCatalogSlider
+                templates={filteredTemplates}
+                onPreview={setPreviewModalTemplate}
+                onUseTemplate={handleUseTemplate}
+              />
+            </SlideReveal>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredTemplates.map((tpl) => {
               const catName =
@@ -470,6 +511,7 @@ export default function HomePage() {
               );
             })}
           </div>
+          )}
         </UIStateWrapper>
       </section>
 
