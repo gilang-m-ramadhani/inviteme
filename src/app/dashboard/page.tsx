@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 import { InvitationStatus } from "@/types/invitme";
 import { UIStateWrapper } from "@/components/UIStateView";
+import { GuestBlastDrawer } from "@/components/GuestBlastDrawer";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -38,6 +39,9 @@ export default function DashboardPage() {
   const [copiedInvId, setCopiedInvId] = useState<string | null>(null);
   const [selectedInvitationForGuestList, setSelectedInvitationForGuestList] =
     useState<string | null>(null);
+  const [blastInvitationId, setBlastInvitationId] = useState<string | null>(
+    null
+  );
   const [siteOrigin, setSiteOrigin] = useState("https://inviteme.id");
 
   React.useEffect(() => {
@@ -437,7 +441,7 @@ export default function DashboardPage() {
                               : ""}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2 sm:pt-1">
+                        <div className="flex flex-wrap items-center gap-2 sm:pt-1">
                           <button
                             type="button"
                             onClick={() => handleCopyShareLink(inv.slug, inv.id)}
@@ -455,6 +459,13 @@ export default function DashboardPage() {
                           >
                             Kirim WhatsApp
                           </a>
+                          <button
+                            type="button"
+                            onClick={() => setBlastInvitationId(inv.id)}
+                            className="gl-btn-secondary text-xs px-3 py-2"
+                          >
+                            Kirim Massal WA
+                          </button>
                         </div>
                       </>
                     ) : (
@@ -624,6 +635,19 @@ export default function DashboardPage() {
           })}
         </div>
       </UIStateWrapper>
+
+      {blastInvitationId && (() => {
+        const target = invitations.find((i) => i.id === blastInvitationId);
+        if (!target) return null;
+        return (
+          <GuestBlastDrawer
+            invitationId={target.id}
+            invitationTitle={target.title}
+            invitationSlug={target.slug}
+            onClose={() => setBlastInvitationId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

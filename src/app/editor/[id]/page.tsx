@@ -9,6 +9,7 @@ import {
   InvitationPreviewCard,
   TemplateSpecimenCanvas,
 } from "@/components/InvitationPreviewCard";
+import { GuestBlastDrawer } from "@/components/GuestBlastDrawer";
 
 export default function EditorPage({
   params,
@@ -52,6 +53,7 @@ export default function EditorPage({
   );
   const [previewCoverGate, setPreviewCoverGate] = useState(false);
   const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [blastDrawerOpen, setBlastDrawerOpen] = useState(false);
   const [publishResult, setPublishResult] = useState<{
     ok: boolean;
     needsCoins: boolean;
@@ -1187,6 +1189,16 @@ export default function EditorPage({
                   >
                     Buka Halaman Publik
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPublishModalOpen(false);
+                      setBlastDrawerOpen(true);
+                    }}
+                    className="gl-btn-secondary text-sm"
+                  >
+                    Kirim Massal WA
+                  </button>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
                       `Halo, kami mengundang Anda ke acara ${invitation.title}. Buka undangan digital kami di: https://inviteme.id/${invitation.slug}`
@@ -1227,6 +1239,15 @@ export default function EditorPage({
             </div>
           </div>
         </div>
+      )}
+
+      {blastDrawerOpen && (
+        <GuestBlastDrawer
+          invitationId={invitation.id}
+          invitationTitle={invitation.title}
+          invitationSlug={invitation.slug}
+          onClose={() => setBlastDrawerOpen(false)}
+        />
       )}
     </div>
   );
