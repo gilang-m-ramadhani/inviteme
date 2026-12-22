@@ -48,17 +48,6 @@ function LoginContent() {
     }
   };
 
-  const handleGoogleAuth = () => {
-    const res = loginWithEmail("rina.kartika@contoh.id", "Rina Kartika");
-    setFeedback({
-      ok: res.ok,
-      text: "Berhasil masuk dengan akun Google. Mengarahkan...",
-    });
-    if (res.ok) {
-      setTimeout(() => router.push(safeNext), 400);
-    }
-  };
-
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 md:py-16">
       <div
@@ -135,16 +124,9 @@ function LoginContent() {
               </p>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-3 pt-1">
-              <button type="submit" className="gl-btn-primary text-sm flex-1">
+            <div className="pt-1">
+              <button type="submit" className="gl-btn-primary text-sm w-full">
                 Masuk dengan Email
-              </button>
-              <button
-                type="button"
-                onClick={handleGoogleAuth}
-                className="gl-btn-secondary text-sm flex-1"
-              >
-                Masuk dengan Google
               </button>
             </div>
           </form>
