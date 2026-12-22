@@ -18,6 +18,7 @@ export default function EditorPage({
   const { id } = use(params);
   const router = useRouter();
   const {
+    currentUser,
     invitations,
     templates,
     rsvps,
@@ -31,20 +32,23 @@ export default function EditorPage({
     settings,
   } = useInvitme();
 
-  const invitation = invitations.find((i) => i.id === id) || invitations[0];
+  const invitation = invitations.find((i) => i.id === id) || null;
   const currentTemplate =
     templates.find((t) => t.id === invitation?.templateId) || templates[0];
 
   const [activeTab, setActiveTab] = useState<
     "utama" | "jadwal" | "media" | "pengaturan"
   >("utama");
+  const [mobilePane, setMobilePane] = useState<"edit" | "preview">("edit");
   const [slugInput, setSlugInput] = useState(invitation?.slug || "");
   const [slugMessage, setSlugMessage] = useState<{
     ok: boolean;
     text: string;
   } | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<string>(
-    "Perubahan tersimpan otomatis di draf."
+    invitation?.status === "published"
+      ? "Perubahan tersimpan otomatis."
+      : "Perubahan tersimpan otomatis di draf."
   );
   const [previewCoverGate, setPreviewCoverGate] = useState(false);
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -68,13 +72,40 @@ export default function EditorPage({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (!invitation) {
+  if (!currentUser) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <div className="gl-card p-8 space-y-4">
+          <h1 className="font-serif-heading text-2xl font-bold">
+            Masuk untuk Menyunting Undangan
+          </h1>
+          <p className="text-sm text-[var(--gl-text-secondary)]">
+            Silakan masuk ke akun Anda untuk membuka editor undangan ini.
+          </p>
+          <Link
+            href={`/login?next=/editor/${id}`}
+            className="gl-btn-primary text-sm"
+          >
+            Masuk ke Akun
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    !invitation ||
+    (invitation.userId !== currentUser.id && currentUser.role !== "super_admin")
+  ) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <div className="gl-card p-8 space-y-4">
           <h1 className="font-serif-heading text-2xl font-bold">
             Undangan Tidak Ditemukan
           </h1>
+          <p className="text-sm text-[var(--gl-text-secondary)]">
+            Tautan editor ini tidak tersedia atau bukan milik akun Anda.
+          </p>
           <Link href="/dashboard" className="gl-btn-primary text-sm">
             Kembali ke Dashboard
           </Link>
@@ -234,15 +265,47 @@ export default function EditorPage({
           >
             {invitation.status === "published"
               ? "Bagikan Undangan"
-              : "Publish Undangan"}
+              : "Terbitkan Undangan"}
           </button>
         </div>
+      </div>
+
+      {/* Mobile Edit / Preview Switcher */}
+      <div
+        role="tablist"
+        aria-label="Mode Tampilan Editor Mobile"
+        className="lg:hidden grid grid-cols-2 gap-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "edit"}
+          onClick={() => setMobilePane("edit")}
+          data-selected={mobilePane === "edit"}
+          className="gl-filter-chip justify-center min-h-[44px] text-sm"
+        >
+          Sunting Konten
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === "preview"}
+          onClick={() => setMobilePane("preview")}
+          data-selected={mobilePane === "preview"}
+          className="gl-filter-chip justify-center min-h-[44px] text-sm"
+        >
+          Lihat Pratinjau
+        </button>
       </div>
 
       {/* Main Split Editor + Live Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Form Controls */}
-        <div className="lg:col-span-5 gl-card p-5 space-y-6">
+        <div
+          className={`lg:col-span-5 gl-card p-5 space-y-6 ${
+            mobilePane === "preview" ? "hidden lg:block" : ""
+          }`}
+        >
           {/* Section Navigation Tabs */}
           <div
             role="tablist"
@@ -974,7 +1037,11 @@ export default function EditorPage({
         </div>
 
         {/* Right Column: Live Interactive Invitation Preview */}
-        <div className="lg:col-span-7 space-y-3">
+        <div
+          className={`lg:col-span-7 space-y-3 ${
+            mobilePane === "edit" ? "hidden lg:block" : ""
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1 text-[var(--gl-text-secondary)]">
             <span className="font-medium">
               Pratinjau Langsung — {currentTemplate.name}
@@ -1031,7 +1098,7 @@ export default function EditorPage({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="gl-card-elevated max-w-lg w-full p-6 space-y-5"
+            className="gl-card-elevated max-w-lg w-full max-h-[90dvh] overflow-y-auto p-6 space-y-5"
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--gl-border-card)] pb-3">
               <div>
@@ -1134,7 +1201,13 @@ export default function EditorPage({
               ) : !costBreakdown.canAfford ? (
                 <button
                   type="button"
-                  onClick={() => router.push("/dashboard/coins")}
+                  onClick={() =>
+                    router.push(
+                      `/dashboard/coins?returnTo=${encodeURIComponent(
+                        `/editor/${invitation.id}`
+                      )}`
+                    )
+                  }
                   className="gl-btn-primary text-sm w-full"
                 >
                   Beli Koin Terlebih Dahulu
@@ -1148,7 +1221,7 @@ export default function EditorPage({
                   }}
                   className="gl-btn-primary text-sm w-full"
                 >
-                  Konfirmasi &amp; Publish Undangan
+                  Konfirmasi &amp; Terbitkan Undangan
                 </button>
               )}
             </div>

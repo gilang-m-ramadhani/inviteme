@@ -1,17 +1,32 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 
-export default function LoginPage() {
+const SHOW_DEV_ACCOUNT_SWITCHER =
+  process.env.NEXT_PUBLIC_DEV_TOOLS === "true" ||
+  process.env.NODE_ENV !== "production";
+
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get("next");
+  const safeNext =
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+      ? nextPath
+      : "/dashboard";
+
   const { users, currentUser, switchUser, loginWithEmail, logout, settings } =
     useInvitme();
 
-  const [email, setEmail] = useState("rina.kartika@contoh.id");
-  const [password, setPassword] = useState("rahasia123");
+  const [email, setEmail] = useState(
+    SHOW_DEV_ACCOUNT_SWITCHER ? "rina.kartika@contoh.id" : ""
+  );
+  const [password, setPassword] = useState(
+    SHOW_DEV_ACCOUNT_SWITCHER ? "rahasia123" : ""
+  );
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     text: string;
@@ -29,7 +44,7 @@ export default function LoginPage() {
     const res = loginWithEmail(email);
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
-      setTimeout(() => router.push("/dashboard"), 400);
+      setTimeout(() => router.push(safeNext), 400);
     }
   };
 
@@ -37,17 +52,27 @@ export default function LoginPage() {
     const res = loginWithEmail("rina.kartika@contoh.id", "Rina Kartika");
     setFeedback({
       ok: res.ok,
-      text: "Berhasil masuk dengan akun Google. Mengarahkan ke Dashboard...",
+      text: "Berhasil masuk dengan akun Google. Mengarahkan...",
     });
     if (res.ok) {
-      setTimeout(() => router.push("/dashboard"), 400);
+      setTimeout(() => router.push(safeNext), 400);
     }
   };
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 md:py-16">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 gl-card p-6 sm:p-8 space-y-6">
+      <div
+        className={
+          SHOW_DEV_ACCOUNT_SWITCHER
+            ? "grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+            : "max-w-lg mx-auto"
+        }
+      >
+        <div
+          className={`${
+            SHOW_DEV_ACCOUNT_SWITCHER ? "lg:col-span-7" : ""
+          } gl-card p-6 sm:p-8 space-y-6`}
+        >
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-[var(--gl-text-secondary)]">
               Masuk ke Akun
@@ -137,69 +162,91 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Quick Account Switcher */}
-        <div className="lg:col-span-5 gl-card p-6 space-y-4">
-          <h2 className="font-serif-heading text-lg font-bold text-[var(--gl-text)]">
-            Pilih Profil Akun
-          </h2>
-          <p className="text-xs text-[var(--gl-text-secondary)] leading-relaxed">
-            Pilih salah satu profil di bawah ini untuk beralih sesi akun dengan cepat:
-          </p>
+        {SHOW_DEV_ACCOUNT_SWITCHER && (
+          <div className="lg:col-span-5 gl-card p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-serif-heading text-lg font-bold text-[var(--gl-text)]">
+                Pilih Profil Akun
+              </h2>
+              <span className="gl-status-chip gl-status-neutral">
+                Mode Dev
+              </span>
+            </div>
+            <p className="text-xs text-[var(--gl-text-secondary)] leading-relaxed">
+              Pilih salah satu profil pengujian di bawah ini untuk beralih sesi akun dengan cepat:
+            </p>
 
-          <div className="divide-y divide-[var(--gl-border-card)] border-y border-[var(--gl-border-card)]">
-            {users.map((u) => {
-              const active = currentUser?.id === u.id;
-              return (
+            <div className="divide-y divide-[var(--gl-border-card)] border-y border-[var(--gl-border-card)]">
+              {users.map((u) => {
+                const active = currentUser?.id === u.id;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => {
+                      switchUser(u.id);
+                      router.push(
+                        u.role === "super_admin" ? "/admin" : safeNext
+                      );
+                    }}
+                    className="w-full text-left py-3.5 transition-colors cursor-pointer hover:text-[var(--gl-primary-text)]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-serif-heading font-bold text-sm text-[var(--gl-text)]">
+                        {u.name}
+                      </span>
+                      {active && (
+                        <span className="gl-status-chip gl-status-success">
+                          Aktif
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--gl-text-secondary)] mt-0.5">
+                      {u.personaRole} · {u.email}
+                    </p>
+                    <p className="text-xs text-[var(--gl-primary-text)] gl-nums mt-1">
+                      Kuota gratis terpakai: {u.freeQuotaUsed}/
+                      {settings.defaultFreeQuota}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {currentUser && (
+              <div className="pt-3 border-t border-[var(--gl-border-card)]">
                 <button
-                  key={u.id}
                   type="button"
                   onClick={() => {
-                    switchUser(u.id);
-                    router.push("/dashboard");
+                    logout();
+                    setFeedback({
+                      ok: true,
+                      text: "Anda telah keluar dari sesi akun.",
+                    });
                   }}
-                  className="w-full text-left py-3.5 transition-colors cursor-pointer hover:text-[var(--gl-primary-text)]"
+                  className="gl-btn-ghost text-xs w-full border border-[var(--gl-border-card)]"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-serif-heading font-bold text-sm text-[var(--gl-text)]">
-                      {u.name}
-                    </span>
-                    {active && (
-                      <span className="gl-status-chip gl-status-success">
-                        Aktif
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-[var(--gl-text-secondary)] mt-0.5">
-                    {u.personaRole} — {u.email}
-                  </p>
-                  <p className="text-xs text-[var(--gl-primary-text)] mt-1">
-                    Kuota gratis terpakai: {u.freeQuotaUsed}/
-                    {settings.defaultFreeQuota}
-                  </p>
+                  Keluar dari Akun ({currentUser.email})
                 </button>
-              );
-            })}
+              </div>
+            )}
           </div>
-
-          {currentUser && (
-            <div className="pt-3 border-t border-[var(--gl-border-card)]">
-              <button
-                type="button"
-                onClick={() => {
-                  logout();
-                  setFeedback({
-                    ok: true,
-                    text: "Anda telah keluar dari sesi akun.",
-                  });
-                }}
-                className="gl-btn-ghost text-xs w-full border border-[var(--gl-border-card)]"
-              >
-                Keluar dari Akun ({currentUser.email})
-              </button>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-5xl mx-auto px-4 py-16 text-center text-sm text-[var(--gl-text-secondary)]">
+          Memuat halaman masuk...
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

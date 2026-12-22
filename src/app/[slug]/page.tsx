@@ -12,6 +12,7 @@ function PublicInvitationContent({ slug }: { slug: string }) {
   const guestTo = searchParams.get("to") || undefined;
 
   const {
+    currentUser,
     invitations,
     templates,
     rsvps,
@@ -28,6 +29,14 @@ function PublicInvitationContent({ slug }: { slug: string }) {
     ? templates.find((t) => t.id === matchedInvitation.templateId) ||
       templates[0]
     : templates.find((t) => t.slug === slug);
+
+  const activeInvitationId = matchedInvitation ? matchedInvitation.id : null;
+
+  useEffect(() => {
+    if (activeInvitationId) {
+      apiClient.public.recordView(activeInvitationId).catch(() => {});
+    }
+  }, [activeInvitationId]);
 
   if (!matchedInvitation && !matchedTemplate) {
     return (
@@ -65,53 +74,65 @@ function PublicInvitationContent({ slug }: { slug: string }) {
   const activeStatus = matchedInvitation
     ? matchedInvitation.status
     : "published";
-  const activeInvitationId = matchedInvitation
-    ? matchedInvitation.id
-    : "inv-rina-adhi";
+  const isOwner = Boolean(
+    matchedInvitation &&
+      currentUser &&
+      matchedInvitation.userId === currentUser.id
+  );
+  const isTemplatePreview = !matchedInvitation;
 
-  useEffect(() => {
-    if (activeInvitationId) {
-      apiClient.public.recordView(activeInvitationId).catch(() => {});
-    }
-  }, [activeInvitationId]);
-
-  const invRsvps = rsvps.filter((r) => r.invitationId === activeInvitationId);
-  const invWishes = wishes.filter((w) => w.invitationId === activeInvitationId);
+  const invRsvps = activeInvitationId
+    ? rsvps.filter((r) => r.invitationId === activeInvitationId)
+    : [];
+  const invWishes = activeInvitationId
+    ? wishes.filter((w) => w.invitationId === activeInvitationId)
+    : [];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-6">
-      <div className="gl-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="gl-status-chip gl-status-success">
-            Undangan Tamu
-          </span>
-          <span className="text-[var(--gl-text-secondary)]">
-            Kepada: <strong>{guestTo ? guestTo : "Tamu Undangan"}</strong>
-          </span>
-        </div>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 md:py-10 space-y-6">
+      <h1 className="sr-only">{activeData.eventTitle}</h1>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowOgPreview((prev) => !prev)}
-            className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[36px]"
-          >
-            {showOgPreview
-              ? "Tutup Pratinjau WhatsApp"
-              : "Pratinjau Tautan WhatsApp"}
-          </button>
-          {matchedInvitation && (
-            <Link
-              href={`/editor/${matchedInvitation.id}`}
-              className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[36px]"
+      {(isOwner || isTemplatePreview) && (
+        <div className="gl-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="gl-status-chip gl-status-success">
+              {isTemplatePreview ? "Pratinjau Template" : "Mode Pemilik"}
+            </span>
+            <span className="text-[var(--gl-text-secondary)]">
+              Kepada: <strong>{guestTo ? guestTo : "Tamu Undangan"}</strong>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowOgPreview((prev) => !prev)}
+              className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[40px]"
             >
-              Edit Undangan
-            </Link>
-          )}
+              {showOgPreview
+                ? "Tutup Pratinjau WhatsApp"
+                : "Pratinjau Tautan WhatsApp"}
+            </button>
+            {isOwner && matchedInvitation ? (
+              <Link
+                href={`/editor/${matchedInvitation.id}`}
+                className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[40px]"
+              >
+                Edit Undangan
+              </Link>
+            ) : (
+              <Link
+                href="/"
+                className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[40px]"
+              >
+                Kembali ke Katalog
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
-      {showOgPreview && (
+      {showOgPreview && (isOwner || isTemplatePreview) && (
         <div className="gl-card p-4 space-y-2">
           <p className="text-xs font-medium text-[var(--gl-text-secondary)]">
             Pratinjau Tautan Saat Dibagikan di WhatsApp
@@ -124,7 +145,7 @@ function PublicInvitationContent({ slug }: { slug: string }) {
               {activeData.eventTitle}
             </p>
             <p className="text-xs text-[var(--gl-text-secondary)]">
-              {activeData.eventDate} — {activeData.venueName}. Buka tautan untuk melihat susunan acara dan mengisi konfirmasi kehadiran.
+              {activeData.eventDate} · {activeData.venueName}. Buka tautan untuk melihat susunan acara dan mengisi konfirmasi kehadiran.
             </p>
           </div>
         </div>
@@ -139,16 +160,39 @@ function PublicInvitationContent({ slug }: { slug: string }) {
         allowPrimaryButton={true}
         rsvps={invRsvps}
         wishes={invWishes}
-        onSubmitRsvp={(guestName, attendance, paxCount) =>
-          submitGuestRsvp(activeInvitationId, guestName, attendance, paxCount)
+        onSubmitRsvp={
+          activeInvitationId
+            ? (guestName, attendance, paxCount) =>
+                submitGuestRsvp(
+                  activeInvitationId,
+                  guestName,
+                  attendance,
+                  paxCount
+                )
+            : undefined
         }
-        onSubmitWish={(guestName, message) =>
-          submitGuestWish(activeInvitationId, guestName, message)
+        onSubmitWish={
+          activeInvitationId
+            ? (guestName, message) =>
+                submitGuestWish(activeInvitationId, guestName, message)
+            : undefined
         }
-        onReportContent={(reporterName, reason) =>
-          submitContentReport(activeInvitationId, reporterName, reason)
+        onReportContent={
+          activeInvitationId
+            ? (reporterName, reason) =>
+                submitContentReport(activeInvitationId, reporterName, reason)
+            : undefined
         }
       />
+
+      <div className="pt-4 pb-8 text-center">
+        <Link
+          href="/"
+          className="text-xs text-[var(--gl-text-muted)] hover:text-[var(--gl-primary-text)] hover:underline underline-offset-4 transition-colors"
+        >
+          Dibuat dengan inviteme
+        </Link>
+      </div>
     </div>
   );
 }

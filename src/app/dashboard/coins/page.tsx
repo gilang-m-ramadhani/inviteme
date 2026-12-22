@@ -1,10 +1,15 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 import { PaymentMethod } from "@/types/invitme";
 import { UIStateWrapper } from "@/components/UIStateView";
+
+const SHOW_DEV_SIMULATION =
+  process.env.NEXT_PUBLIC_DEV_TOOLS === "true" ||
+  process.env.NODE_ENV !== "production";
 
 const PAYMENT_METHODS: {
   id: PaymentMethod;
@@ -50,7 +55,15 @@ const PAYMENT_METHODS: {
   },
 ];
 
-export default function CoinsDashboardPage() {
+function CoinsDashboardContent() {
+  const searchParams = useSearchParams();
+  const rawReturnTo = searchParams.get("returnTo");
+  const returnTo =
+    rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
+      ? rawReturnTo
+      : null;
+  const initialPkgParam = searchParams.get("package");
+
   const {
     currentUser,
     coinPackages,
@@ -63,9 +76,15 @@ export default function CoinsDashboardPage() {
     settings,
   } = useInvitme();
 
-  const [selectedPkgId, setSelectedPkgId] = useState("pkg-populer");
+  const activePackages = useMemo(
+    () => coinPackages.filter((p) => p.isActive),
+    [coinPackages]
+  );
+
+  const [selectedPkgId, setSelectedPkgId] = useState(
+    initialPkgParam || "pkg-populer"
+  );
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>("QRIS");
-  const [voucherCode, setVoucherCode] = useState("");
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     text: string;
@@ -89,7 +108,10 @@ export default function CoinsDashboardPage() {
           <h1 className="font-serif-heading text-2xl font-bold">
             Masuk untuk Membeli Koin
           </h1>
-          <Link href="/login" className="gl-btn-primary text-sm">
+          <Link
+            href="/login?next=/dashboard/coins"
+            className="gl-btn-primary text-sm"
+          >
             Masuk ke Akun
           </Link>
         </div>
@@ -100,12 +122,24 @@ export default function CoinsDashboardPage() {
   const balance = getUserCoinBalance(activeUser.id);
   const freeQuota = getUserFreeQuotaRemaining(activeUser.id);
   const selectedPkg =
-    coinPackages.find((p) => p.id === selectedPkgId) || coinPackages[1];
+    activePackages.find((p) => p.id === selectedPkgId) ||
+    activePackages[1] ||
+    activePackages[0] ||
+    null;
 
   const handleCheckout = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedPkg) return;
     const res = createCoinOrder(selectedPkg.id, selectedMethod);
     setFeedback({ ok: res.ok, text: res.message });
+  };
+
+  const orderStatusLabel: Record<string, string> = {
+    paid: "Lunas",
+    pending: "Menunggu Pembayaran",
+    expired: "Kedaluwarsa",
+    failed: "Gagal",
+    refunded: "Dikembalikan",
   };
 
   const ledgerTypeLabel: Record<string, string> = {
@@ -137,16 +171,22 @@ export default function CoinsDashboardPage() {
             <span className="block text-xs text-[var(--gl-text-secondary)]">
               Saldo Koin Aktif
             </span>
-            <strong className="font-mono-code text-2xl text-[var(--gl-primary-text)]">
+            <strong className="font-serif-heading gl-nums text-2xl font-bold text-[var(--gl-primary-text)]">
               {balance} Koin
             </strong>
-            <span className="block text-xs text-[var(--gl-text-muted)]">
+            <span className="block text-xs gl-nums text-[var(--gl-text-muted)]">
               Kuota gratis: {freeQuota}/{settings.defaultFreeQuota}
             </span>
           </div>
-          <Link href="/dashboard" className="gl-btn-ghost text-sm">
-            ← Kembali ke Dashboard
-          </Link>
+          {returnTo ? (
+            <Link href={returnTo} className="gl-btn-secondary text-sm">
+              ← Kembali ke Editor
+            </Link>
+          ) : (
+            <Link href="/dashboard" className="gl-btn-ghost text-sm">
+              ← Kembali ke Dashboard
+            </Link>
+          )}
         </div>
       </div>
 
@@ -159,7 +199,17 @@ export default function CoinsDashboardPage() {
               : "bg-[var(--gl-chip-error-bg)] text-[var(--gl-chip-error-text)] border-[var(--gl-chip-error-border)]"
           }`}
         >
-          <span>{feedback.text}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span>{feedback.text}</span>
+            {feedback.ok && returnTo && (
+              <Link
+                href={returnTo}
+                className="underline font-semibold hover:opacity-80"
+              >
+                Kembali ke Editor untuk Terbitkan →
+              </Link>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setFeedback(null)}
@@ -180,46 +230,45 @@ export default function CoinsDashboardPage() {
             1. Pilih Paket Koin
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {coinPackages
-              .filter((p) => p.isActive)
-              .map((pkg) => {
-                const selected = pkg.id === selectedPkg.id;
-                return (
-                  <button
-                    key={pkg.id}
-                    type="button"
-                    onClick={() => setSelectedPkgId(pkg.id)}
-                    className={`gl-card text-left p-5 cursor-pointer transition-colors ${
-                      selected
-                        ? "bg-[var(--gl-primary-soft)] border-[var(--gl-primary)]"
-                        : ""
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="font-serif-heading font-bold text-base text-[var(--gl-text)]">
-                        Paket {pkg.name}
+            {activePackages.map((pkg) => {
+              const selected = selectedPkg?.id === pkg.id;
+              return (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setSelectedPkgId(pkg.id)}
+                  className={`gl-card text-left p-5 cursor-pointer transition-colors ${
+                    selected
+                      ? "bg-[var(--gl-primary-soft)] border-2 border-[var(--gl-primary)]"
+                      : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="font-serif-heading font-bold text-base text-[var(--gl-text)]">
+                      Paket {pkg.name}
+                    </span>
+                    {pkg.highlightLabel && (
+                      <span className="gl-status-chip gl-status-success">
+                        {pkg.highlightLabel}
                       </span>
-                      {pkg.highlightLabel && (
-                        <span className="gl-status-chip gl-status-success">
-                          {pkg.highlightLabel}
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-mono-code text-2xl font-bold text-[var(--gl-primary-text)]">
-                      {pkg.coins} Koin
-                    </p>
-                    <p className="font-serif-heading text-base font-bold mt-1 text-[var(--gl-text)]">
-                      Rp {pkg.priceIdr.toLocaleString("id-ID")}{" "}
-                      <span className="font-sans text-xs font-normal text-[var(--gl-text-secondary)]">
-                        (Rp {pkg.pricePerCoinIdr.toLocaleString("id-ID")}/koin)
-                      </span>
-                    </p>
-                    <p className="text-xs text-[var(--gl-text-secondary)] mt-2 leading-relaxed">
-                      {pkg.suitableFor}
-                    </p>
-                  </button>
-                );
-              })}
+                    )}
+                  </div>
+                  <p className="font-serif-heading gl-nums text-2xl font-bold text-[var(--gl-primary-text)]">
+                    {pkg.coins} Koin
+                  </p>
+                  <p className="font-serif-heading gl-nums text-base font-bold mt-1 text-[var(--gl-text)]">
+                    Rp {pkg.priceIdr.toLocaleString("id-ID")}{" "}
+                    <span className="text-xs font-normal text-[var(--gl-text-secondary)]">
+                      (Rp {pkg.pricePerCoinIdr.toLocaleString("id-ID")}/koin)
+                    </span>
+                  </p>
+                  <p className="text-xs text-[var(--gl-text-secondary)] mt-2 leading-relaxed">
+                    {pkg.suitableFor}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -228,95 +277,75 @@ export default function CoinsDashboardPage() {
             2. Metode Pembayaran
           </h2>
 
-          <div className="divide-y divide-[var(--gl-border-card)] border-y border-[var(--gl-border-card)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {PAYMENT_METHODS.map((pm) => {
               const active = selectedMethod === pm.id;
               return (
                 <label
                   key={pm.id}
-                  className={`flex items-center justify-between gap-3 py-3 cursor-pointer min-h-[48px] -mx-2 px-2 rounded-lg transition-colors ${
-                    active ? "bg-[var(--gl-bg)]" : "hover:bg-[var(--gl-bg-alt)]"
+                  className={`flex items-start gap-2.5 p-3 cursor-pointer min-h-[56px] rounded-lg border transition-colors ${
+                    active
+                      ? "border-[var(--gl-primary)] bg-[var(--gl-primary-soft)]"
+                      : "border-[var(--gl-border-card)] hover:border-[var(--gl-border-hover)]"
                   }`}
                 >
-                  <div className="flex items-start gap-3">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value={pm.id}
-                      checked={active}
-                      onChange={() => setSelectedMethod(pm.id)}
-                      className="w-4 h-4 mt-1 accent-[var(--gl-primary)] shrink-0"
-                    />
-                    <div className="text-xs">
-                      <span
-                        className={`font-semibold text-sm block ${
-                          active
-                            ? "text-[var(--gl-primary-text)]"
-                            : "text-[var(--gl-text)]"
-                        }`}
-                      >
-                        {pm.label}
-                      </span>
-                      <span className="text-[var(--gl-text-secondary)]">
-                        {pm.feeNote}
-                      </span>
-                    </div>
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={pm.id}
+                    checked={active}
+                    onChange={() => setSelectedMethod(pm.id)}
+                    className="w-4 h-4 mt-0.5 accent-[var(--gl-primary)] shrink-0"
+                  />
+                  <div className="text-xs min-w-0">
+                    <span
+                      className={`font-semibold block leading-snug ${
+                        active
+                          ? "text-[var(--gl-primary-text)]"
+                          : "text-[var(--gl-text)]"
+                      }`}
+                    >
+                      {pm.badge}
+                    </span>
+                    <span className="text-[var(--gl-text-secondary)] block truncate">
+                      {pm.feeNote}
+                    </span>
                   </div>
-                  <span
-                    className={`font-mono-code text-xs px-2 py-0.5 rounded border shrink-0 font-bold tracking-wider ${
-                      active
-                        ? "border-[var(--gl-primary)] text-[var(--gl-primary-text)] bg-[var(--gl-primary-soft)]"
-                        : "border-[var(--gl-border-subtle)] text-[var(--gl-text-secondary)] bg-[var(--gl-bg)]"
-                    }`}
-                  >
-                    {pm.badge}
-                  </span>
                 </label>
               );
             })}
           </div>
 
-          <div>
-            <label
-              htmlFor="voucher-code"
-              className="block text-xs font-medium text-[var(--gl-text-secondary)] mb-1.5"
-            >
-              Kode Promo (Opsional)
-            </label>
-            <input
-              id="voucher-code"
-              type="text"
-              value={voucherCode}
-              onChange={(e) => setVoucherCode(e.target.value)}
-              placeholder="Masukkan kode promo jika ada"
-              className="gl-input text-sm"
-            />
-          </div>
+          {selectedPkg && (
+            <div className="pt-3 border-t border-[var(--gl-border-card)] space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-[var(--gl-text-secondary)]">
+                  Paket Dipilih
+                </span>
+                <strong className="gl-nums">
+                  {selectedPkg.name} ({selectedPkg.coins} Koin)
+                </strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--gl-text-secondary)]">
+                  Metode Pembayaran
+                </span>
+                <strong>{selectedMethod}</strong>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-[var(--gl-border-card)] text-sm">
+                <span className="font-semibold">Total Pembayaran</span>
+                <strong className="gl-nums text-[var(--gl-primary-text)]">
+                  Rp {selectedPkg.priceIdr.toLocaleString("id-ID")}
+                </strong>
+              </div>
+            </div>
+          )}
 
-          <div className="pt-3 border-t border-[var(--gl-border-card)] space-y-1.5 text-xs">
-            <div className="flex justify-between">
-              <span className="text-[var(--gl-text-secondary)]">
-                Paket Dipilih
-              </span>
-              <strong>
-                {selectedPkg.name} ({selectedPkg.coins} Koin)
-              </strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--gl-text-secondary)]">
-                Metode Pembayaran
-              </span>
-              <strong className="font-mono-code">{selectedMethod}</strong>
-            </div>
-            <div className="flex justify-between pt-2 border-t border-[var(--gl-border-card)] text-sm">
-              <span className="font-semibold">Total Pembayaran</span>
-              <strong className="font-mono-code text-[var(--gl-primary-text)]">
-                Rp {selectedPkg.priceIdr.toLocaleString("id-ID")}
-              </strong>
-            </div>
-          </div>
-
-          <button type="submit" className="gl-btn-primary text-sm w-full">
+          <button
+            type="submit"
+            disabled={!selectedPkg}
+            className="gl-btn-primary text-sm w-full"
+          >
             Buat Pesanan Pembayaran
           </button>
         </div>
@@ -381,30 +410,34 @@ export default function CoinsDashboardPage() {
                             : "gl-status-error"
                         }`}
                       >
-                        {ord.status === "paid"
-                          ? "Lunas"
-                          : ord.status === "pending"
-                          ? "Menunggu Pembayaran"
-                          : ord.status}
+                        {orderStatusLabel[ord.status] || ord.status}
                       </span>
                     </td>
                     <td className="py-3 px-4">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const res = simulateWebhookPayment(ord.id);
-                          setFeedback({ ok: res.ok, text: res.message });
-                        }}
-                        className={
-                          ord.status === "pending"
-                            ? "gl-btn-secondary text-xs"
-                            : "gl-btn-ghost text-xs"
-                        }
-                      >
-                        {ord.status === "pending"
-                          ? "Konfirmasi Pembayaran"
-                          : "Periksa Status"}
-                      </button>
+                      {SHOW_DEV_SIMULATION ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = simulateWebhookPayment(ord.id);
+                            setFeedback({ ok: res.ok, text: res.message });
+                          }}
+                          className={
+                            ord.status === "pending"
+                              ? "gl-btn-secondary text-xs"
+                              : "gl-btn-ghost text-xs"
+                          }
+                        >
+                          {ord.status === "pending"
+                            ? "Simulasi Bayar (Dev)"
+                            : "Periksa Status"}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-[var(--gl-text-secondary)]">
+                          {ord.status === "pending"
+                            ? `Selesaikan via ${ord.paymentMethod}`
+                            : "Selesai"}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -493,5 +526,19 @@ export default function CoinsDashboardPage() {
         </UIStateWrapper>
       </section>
     </div>
+  );
+}
+
+export default function CoinsDashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-6xl mx-auto px-4 py-12 text-center text-sm text-[var(--gl-text-secondary)]">
+          Memuat halaman dompet koin...
+        </div>
+      }
+    >
+      <CoinsDashboardContent />
+    </Suspense>
   );
 }

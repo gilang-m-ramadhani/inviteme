@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useInvitme } from "@/context/InvitmeContext";
 import { EVENT_CATEGORIES } from "@/lib/initial-data";
@@ -21,6 +21,7 @@ type AdminModuleTab =
 
 export default function AdminDashboardPage() {
   const {
+    currentUser,
     users,
     templates,
     invitations,
@@ -84,6 +85,10 @@ export default function AdminDashboardPage() {
   const [settingsReason, setSettingsReason] = useState(
     "Penyesuaian parameter operasional"
   );
+
+  useEffect(() => {
+    setDraftSettings(settings);
+  }, [settings]);
 
   const uncreditedPaidOrders = useMemo(
     () => orders.filter((o) => o.status === "paid" && !o.creditedToLedger),
@@ -204,6 +209,33 @@ export default function AdminDashboardPage() {
     );
   }
 
+  if (!currentUser || currentUser.role !== "super_admin") {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <div className="gl-card p-8 space-y-4">
+          <span className="gl-status-chip gl-status-error">Akses Terbatas</span>
+          <h1 className="font-serif-heading text-2xl font-bold text-[var(--gl-text)]">
+            Halaman Khusus Super Admin
+          </h1>
+          <p className="text-sm text-[var(--gl-text-secondary)] max-w-md mx-auto leading-relaxed">
+            Akun Anda saat ini tidak memiliki hak akses pengelola platform. Silakan masuk menggunakan akun Super Admin atau kembali ke dashboard undangan.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link
+              href="/login?next=/admin"
+              className="gl-btn-primary text-sm"
+            >
+              Masuk sebagai Admin
+            </Link>
+            <Link href="/dashboard" className="gl-btn-ghost text-sm">
+              Kembali ke Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-10 space-y-8">
       {/* Top Operational Header */}
@@ -223,6 +255,9 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link href="/dashboard" className="gl-btn-ghost text-xs px-3 py-2">
+            ← Dashboard
+          </Link>
           <button
             type="button"
             onClick={() => setRequire2faLock(true)}
@@ -1422,10 +1457,11 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="gl-card p-6 space-y-4 overflow-x-auto">
+            <div className="gl-card p-6 space-y-4">
               <h2 className="font-serif-heading text-lg font-bold">
                 Semua Pesanan Pembayaran
               </h2>
+              <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[var(--gl-border-card)] text-[var(--gl-text-secondary)]">
@@ -1481,6 +1517,7 @@ export default function AdminDashboardPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}
@@ -1603,7 +1640,7 @@ export default function AdminDashboardPage() {
               </form>
             </div>
 
-            <div className="gl-card p-6 space-y-4 overflow-x-auto">
+            <div className="gl-card p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="font-serif-heading text-xl font-bold">
@@ -1621,6 +1658,7 @@ export default function AdminDashboardPage() {
                   Unduh CSV
                 </button>
               </div>
+              <div className="overflow-x-auto">
 
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
@@ -1673,6 +1711,7 @@ export default function AdminDashboardPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         )}

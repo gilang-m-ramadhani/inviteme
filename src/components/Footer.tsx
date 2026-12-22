@@ -2,9 +2,27 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 
+function isGuestInvitationRoute(pathname: string): boolean {
+  if (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname.startsWith("/editor/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/")
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function Footer() {
+  const pathname = usePathname();
   const { settings } = useInvitme();
   const [legalModal, setLegalModal] = useState<"tos" | "privacy" | null>(null);
 
@@ -15,6 +33,10 @@ export function Footer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  if (isGuestInvitationRoute(pathname)) {
+    return null;
+  }
 
   return (
     <footer className="border-t border-[var(--gl-border-card)] bg-[var(--gl-surface)] mt-20">

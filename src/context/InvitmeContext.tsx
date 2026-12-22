@@ -475,8 +475,8 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
 
   const createDraftInvitation = (templateId: string, customTitle?: string): Invitation | null => {
     if (settings.maintenanceMode) return null;
-    const activeUser = currentUser || users[0];
-    if (!activeUser) return null;
+    if (!currentUser) return null;
+    const activeUser = currentUser;
     const tpl = templates.find((t) => t.id === templateId) || templates[0];
     const baseSlug = slugify(customTitle || tpl.defaultData.eventTitle || tpl.name);
     const { available, suggestion } = checkSlugAvailability(baseSlug);

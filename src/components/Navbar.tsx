@@ -5,6 +5,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 
+function isGuestInvitationRoute(pathname: string): boolean {
+  if (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname.startsWith("/editor/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/")
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const {
@@ -13,6 +29,8 @@ export function Navbar() {
     settings,
     storageError,
     clearStorageError,
+    theme,
+    toggleTheme,
   } = useInvitme();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -31,6 +49,10 @@ export function Navbar() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  if (isGuestInvitationRoute(pathname)) {
+    return null;
+  }
+
   const coinBalance = currentUser ? getUserCoinBalance(currentUser.id) : 0;
 
   const navLinks = [
@@ -38,7 +60,18 @@ export function Navbar() {
     { href: "/dashboard", label: "Dashboard" },
     { href: "/dashboard/new", label: "Buat Undangan" },
     { href: "/dashboard/coins", label: "Beli Koin" },
+    ...(currentUser?.role === "super_admin"
+      ? [{ href: "/admin", label: "Admin" }]
+      : []),
   ];
+
+  const isLinkActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href === "/dashboard") {
+      return pathname === "/dashboard" || pathname.startsWith("/editor/");
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
     <header className="border-b border-[var(--gl-border-card)] bg-[var(--gl-surface)]">
@@ -53,7 +86,7 @@ export function Navbar() {
       {storageError && (
         <div
           role="alert"
-          className="bg-[var(--gl-chip-danger-bg)] text-[var(--gl-chip-danger-text)] border-b border-[var(--gl-chip-danger-border)] px-4 py-2 text-xs font-medium flex items-center justify-center gap-3 text-center"
+          className="bg-[var(--gl-chip-error-bg)] text-[var(--gl-chip-error-text)] border-b border-[var(--gl-chip-error-border)] px-4 py-2 text-xs font-medium flex items-center justify-center gap-3 text-center"
         >
           <span>{storageError}</span>
           <button
@@ -72,7 +105,7 @@ export function Navbar() {
       >
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 py-1 rounded focus:outline-none"
+          className="inline-flex items-center gap-2.5 py-1 rounded"
         >
           <span
             aria-hidden="true"
@@ -87,15 +120,12 @@ export function Navbar() {
 
         <div className="hidden md:flex items-center gap-1">
           {navLinks.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href ||
-                  (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+            const active = isLinkActive(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={`px-3.5 py-2 min-h-[40px] inline-flex items-center rounded-lg text-sm transition-colors ${
                   active
                     ? "bg-[var(--gl-primary-soft)] text-[var(--gl-primary-text)] font-semibold"
@@ -108,11 +138,33 @@ export function Navbar() {
           })}
         </div>
 
-        <div className="hidden sm:flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark"
+                ? "Ubah ke mode terang"
+                : "Ubah ke mode gelap"
+            }
+            title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+            className="gl-btn-ghost px-2.5 py-2 min-h-[40px] min-w-[40px] text-[var(--gl-text-secondary)] hover:text-[var(--gl-text)]"
+          >
+            {theme === "dark" ? (
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            )}
+          </button>
           {currentUser && (
             <Link
               href="/dashboard/coins"
-              className="gl-status-chip gl-status-neutral hover:border-[var(--gl-border-hover)] transition-colors"
+              className="gl-status-chip gl-status-neutral gl-nums hover:border-[var(--gl-border-hover)] transition-colors"
             >
               <span>{coinBalance} koin</span>
             </Link>
@@ -125,13 +177,34 @@ export function Navbar() {
           </Link>
         </div>
 
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex md:hidden items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark"
+                ? "Ubah ke mode terang"
+                : "Ubah ke mode gelap"
+            }
+            className="gl-btn-ghost px-2.5 py-2 min-h-[44px] min-w-[44px] text-[var(--gl-text-secondary)]"
+          >
+            {theme === "dark" ? (
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
-            className="gl-btn-ghost text-sm px-3 py-2 min-h-[40px]"
+            className="gl-btn-ghost text-sm px-3 py-2 min-h-[44px]"
           >
             <svg
               aria-hidden="true"
@@ -161,15 +234,12 @@ export function Navbar() {
         >
           <div className="flex flex-col gap-1">
             {navLinks.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname === item.href ||
-                    (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+              const active = isLinkActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={`px-3.5 py-2.5 min-h-[44px] rounded-lg text-sm flex items-center justify-between ${
                     active
                       ? "bg-[var(--gl-primary-soft)] text-[var(--gl-primary-text)] font-semibold"
@@ -183,11 +253,11 @@ export function Navbar() {
           </div>
           <div className="pt-2 border-t border-[var(--gl-border-card)] flex items-center justify-between gap-2">
             {currentUser && (
-              <span className="text-xs text-[var(--gl-text-secondary)]">
+              <span className="text-xs gl-nums text-[var(--gl-text-secondary)]">
                 Saldo: {coinBalance} koin
               </span>
             )}
-            <Link href="/login" className="gl-btn-ghost text-sm">
+            <Link href="/login" className="gl-btn-ghost text-sm min-h-[44px]">
               {currentUser ? `Akun (${currentUser.name.split(" ")[0]})` : "Masuk / Daftar"}
             </Link>
           </div>

@@ -48,6 +48,32 @@ export default function NewInvitationPage() {
     ? getPublishCostBreakdown(currentUser.id, selectedTemplate.id)
     : null;
 
+  if (!currentUser) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+        <div className="gl-card p-8 space-y-4">
+          <h1 className="font-serif-heading text-2xl font-bold text-[var(--gl-text)]">
+            Masuk untuk Membuat Undangan Baru
+          </h1>
+          <p className="text-sm text-[var(--gl-text-secondary)] max-w-md mx-auto">
+            Setiap akun mendapatkan {settings.defaultFreeQuota} kuota undangan gratis dengan draf yang tersimpan otomatis.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3 pt-1">
+            <Link
+              href="/login?next=/dashboard/new"
+              className="gl-btn-primary text-sm"
+            >
+              Masuk ke Akun
+            </Link>
+            <Link href="/" className="gl-btn-ghost text-sm">
+              Kembali ke Katalog
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const handleCreateDraft = (tplId: string) => {
     const inv = createDraftInvitation(tplId, customTitle);
     if (inv) {

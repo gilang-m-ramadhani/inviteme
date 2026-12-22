@@ -38,6 +38,11 @@ export default function DashboardPage() {
   const [copiedInvId, setCopiedInvId] = useState<string | null>(null);
   const [selectedInvitationForGuestList, setSelectedInvitationForGuestList] =
     useState<string | null>(null);
+  const [siteOrigin, setSiteOrigin] = useState("https://inviteme.id");
+
+  React.useEffect(() => {
+    setSiteOrigin(window.location.origin);
+  }, []);
 
   const userInvitations = useMemo(() => {
     if (!currentUser) return [];
@@ -206,10 +211,26 @@ export default function DashboardPage() {
       {/* Invitations List */}
       <UIStateWrapper
         loadingText="Memuat daftar undangan..."
-        emptyTitle="Belum Ada Undangan"
-        emptyDescription="Mulai susun draf undangan baru dari pilihan template yang tersedia."
-        emptyActionLabel="Pilih Template Undangan"
-        onEmptyAction={() => router.push("/dashboard/new")}
+        emptyTitle={
+          statusFilter === "all"
+            ? "Belum Ada Undangan"
+            : "Tidak Ada Undangan pada Filter Ini"
+        }
+        emptyDescription={
+          statusFilter === "all"
+            ? "Mulai susun draf undangan baru dari pilihan template yang tersedia."
+            : "Belum ada undangan dengan status tersebut. Tampilkan semua undangan untuk melihat daftar lengkap Anda."
+        }
+        emptyActionLabel={
+          statusFilter === "all"
+            ? "Pilih Template Undangan"
+            : "Tampilkan Semua"
+        }
+        onEmptyAction={() =>
+          statusFilter === "all"
+            ? router.push("/dashboard/new")
+            : setStatusFilter("all")
+        }
         errorTitle="Gagal Memuat Daftar Undangan"
         errorDescription="Terjadi kendala saat mengambil data undangan. Silakan muat ulang tampilan."
         isDataEmpty={userInvitations.length === 0}
@@ -225,13 +246,16 @@ export default function DashboardPage() {
               .reduce((s, r) => s + r.paxCount, 0);
 
             const guestInput = guestNameForShare[inv.id] || "";
+            const shareUrl = `${siteOrigin}/${inv.slug}${
+              guestInput.trim()
+                ? `?to=${encodeURIComponent(guestInput.trim())}`
+                : ""
+            }`;
             const waText = `Halo ${
-              guestInput || "Bapak/Ibu/Saudara/i"
+              guestInput.trim() || "Bapak/Ibu/Saudara/i"
             }, kami mengundang Anda ke acara ${
               inv.title
-            }. Silakan buka undangan digital kami di: https://inviteme.id/${
-              inv.slug
-            }${guestInput ? `?to=${encodeURIComponent(guestInput)}` : ""}`;
+            }. Silakan buka undangan digital kami di: ${shareUrl}`;
 
             return (
               <div key={inv.id} className="gl-card p-6 space-y-5">
@@ -384,52 +408,72 @@ export default function DashboardPage() {
 
                   {/* Personalized Link Generator */}
                   <div className="lg:col-span-7 border-t lg:border-t-0 lg:border-l border-[var(--gl-border-card)] pt-4 lg:pt-0 lg:pl-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                    <div className="flex-1 space-y-1">
-                      <label
-                        htmlFor={`guest-to-${inv.id}`}
-                        className="block text-xs font-medium text-[var(--gl-text-secondary)]"
-                      >
-                        Tautan Nama Tamu (Kepada Yth.)
-                      </label>
-                      <input
-                        id={`guest-to-${inv.id}`}
-                        type="text"
-                        value={guestInput}
-                        onChange={(e) =>
-                          setGuestNameForShare((prev) => ({
-                            ...prev,
-                            [inv.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="Ketik nama tamu, misal: Bpk. Hendra & Keluarga"
-                        className="gl-input text-xs py-1.5 min-h-[40px]"
-                      />
-                      <p className="font-mono-code text-[11px] text-[var(--gl-text-muted)] truncate">
-                        inviteme.id/{inv.slug}
-                        {guestInput.trim()
-                          ? `?to=${encodeURIComponent(guestInput.trim())}`
-                          : ""}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 sm:pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyShareLink(inv.slug, inv.id)}
-                        className="gl-btn-ghost text-xs px-3 py-2 border border-[var(--gl-border-card)]"
-                      >
-                        {copiedInvId === inv.id
-                          ? "Tautan Disalin ✓"
-                          : "Salin Tautan"}
-                      </button>
-                      <a
-                        href={`https://wa.me/?text=${encodeURIComponent(waText)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="gl-btn-ghost text-xs px-3 py-2 border border-[var(--gl-border-card)] text-[var(--gl-primary-text)]"
-                      >
-                        Kirim WhatsApp
-                      </a>
-                    </div>
+                    {inv.status === "published" ? (
+                      <>
+                        <div className="flex-1 space-y-1">
+                          <label
+                            htmlFor={`guest-to-${inv.id}`}
+                            className="block text-xs font-medium text-[var(--gl-text-secondary)]"
+                          >
+                            Tautan Nama Tamu (Kepada Yth.)
+                          </label>
+                          <input
+                            id={`guest-to-${inv.id}`}
+                            type="text"
+                            value={guestInput}
+                            onChange={(e) =>
+                              setGuestNameForShare((prev) => ({
+                                ...prev,
+                                [inv.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Ketik nama tamu, misal: Bpk. Hendra & Keluarga"
+                            className="gl-input text-xs py-1.5 min-h-[40px]"
+                          />
+                          <p className="font-mono-code text-[11px] text-[var(--gl-text-muted)] truncate">
+                            /{inv.slug}
+                            {guestInput.trim()
+                              ? `?to=${encodeURIComponent(guestInput.trim())}`
+                              : ""}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 sm:pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyShareLink(inv.slug, inv.id)}
+                            className="gl-btn-ghost text-xs px-3 py-2 border border-[var(--gl-border-card)]"
+                          >
+                            {copiedInvId === inv.id
+                              ? "Tautan Disalin"
+                              : "Salin Tautan"}
+                          </button>
+                          <a
+                            href={`https://wa.me/?text=${encodeURIComponent(waText)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="gl-btn-ghost text-xs px-3 py-2 border border-[var(--gl-border-card)] text-[var(--gl-primary-text)]"
+                          >
+                            Kirim WhatsApp
+                          </a>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--gl-text-secondary)]">
+                        <span>
+                          {inv.status === "draft"
+                            ? "Undangan masih berupa draf. Terbitkan di editor untuk mengaktifkan tautan tamu dan kirim via WhatsApp."
+                            : "Tautan tamu tidak aktif pada status undangan saat ini."}
+                        </span>
+                        {inv.status === "draft" && (
+                          <Link
+                            href={`/editor/${inv.id}`}
+                            className="font-semibold text-[var(--gl-primary-text)] hover:underline underline-offset-4"
+                          >
+                            Lanjutkan di Editor →
+                          </Link>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 

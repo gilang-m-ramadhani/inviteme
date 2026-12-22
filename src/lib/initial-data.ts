@@ -719,6 +719,19 @@ export const INITIAL_USERS: UserProfile[] = [
     riskFlags: ["3 akun dari IP yang sama", "Belum verifikasi email"],
     createdAt: "2026-10-18T21:10:00+08:00",
   },
+  {
+    id: "usr-admin",
+    name: "Admin inviteme",
+    email: "admin@inviteme.id",
+    personaRole: "Super Admin",
+    role: "super_admin",
+    emailVerified: true,
+    freeQuotaTotal: 2,
+    freeQuotaUsed: 0,
+    isSuspended: false,
+    riskFlags: [],
+    createdAt: "2026-09-01T08:00:00+08:00",
+  },
 ];
 
 export const INITIAL_INVITATIONS: Invitation[] = [

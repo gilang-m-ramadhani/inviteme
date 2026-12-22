@@ -120,237 +120,277 @@ pre,
   outline-offset: 2px;
 }
 
-/* GreenLeaf Default Card: #FFFFFF fill, 1px #E7E5E4 border, 2px #D6D3D1 bottom border, 12px corners, 16px default padding, hover #A8A29E */
-.gl-card,
-.gl-card-elevated {
-  background-color: var(--gl-surface);
-  border: 1px solid var(--gl-border-card);
-  border-bottom: 2px solid var(--gl-border-bottom);
-  border-radius: 12px;
-  padding: 16px;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.gl-card:hover,
-.gl-card-elevated:hover {
-  border-color: var(--gl-border-hover);
-}
-
-/* GreenLeaf Buttons: Small 32px / Medium 40px / Large 48px */
-.gl-btn-primary {
-  background-color: var(--gl-primary);
-  color: #FFFFFF;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  height: 40px;
-  padding: 8px 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background-color 150ms ease;
-  cursor: pointer;
-}
-
-.gl-btn-primary:hover:not(:disabled) {
-  background-color: var(--gl-primary-hover);
-}
-
-.gl-btn-primary:active:not(:disabled) {
-  background-color: var(--gl-primary-active);
-}
-
-.gl-btn-secondary {
-  background-color: transparent;
-  color: var(--gl-primary-text);
-  border: 2px solid var(--gl-primary-text);
-  border-radius: 8px;
-  font-weight: 600;
-  height: 40px;
-  padding: 8px 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background-color 150ms ease;
-  cursor: pointer;
-}
-
-.gl-btn-secondary:hover:not(:disabled) {
-  background-color: var(--gl-primary-soft);
-}
-
-.gl-btn-ghost {
-  background-color: transparent;
-  color: var(--gl-primary-text);
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  height: 40px;
-  padding: 8px 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  transition: background-color 150ms ease;
-  cursor: pointer;
-}
-
-.gl-btn-ghost:hover:not(:disabled) {
-  background-color: var(--gl-bg-alt);
-}
-
-.gl-btn-destructive {
-  background-color: var(--gl-destructive);
-  color: #FFFFFF;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  height: 40px;
-  padding: 8px 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background-color 150ms ease;
-  cursor: pointer;
-}
-
-.gl-btn-destructive:hover:not(:disabled) {
-  background-color: var(--gl-destructive-hover);
-}
-
-.gl-btn-lg {
-  height: 48px;
-  padding: 12px 24px;
-}
-
-.gl-btn-sm {
-  height: 32px;
-  padding: 6px 12px;
-  font-size: 13px;
-}
-
-.gl-btn-primary:disabled,
-.gl-btn-secondary:disabled,
-.gl-btn-ghost:disabled,
-.gl-btn-destructive:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* GreenLeaf Text Input: #FFFFFF fill, 1px #D6D3D1 border, #1C1917 text, 8px corners, #A8A29E placeholder, 12px/16px padding, 44px tall */
-.gl-input {
-  background-color: var(--gl-surface);
-  border: 1px solid var(--gl-border-input);
-  color: var(--gl-text);
-  border-radius: 8px;
-  min-height: 44px;
-  padding: 10px 16px;
-  width: 100%;
-  font-size: 16px;
-  transition: border-color 150ms ease, outline 150ms ease;
-}
-
-.gl-input::placeholder {
-  color: var(--gl-text-muted);
-}
-
-.gl-input:focus {
-  border-color: var(--gl-primary);
-  outline: 2px solid var(--gl-focus-ring);
-  outline-offset: 0;
-}
-
-.gl-input:disabled {
-  background-color: var(--gl-bg-alt);
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.gl-label {
-  display: block;
-  font-weight: 500;
-  font-size: 14px;
-  color: var(--gl-text);
-  margin-bottom: 6px;
-}
-
-.gl-helper {
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--gl-text-secondary);
-}
-
-/* GreenLeaf Filter Chip: #F5F5EB fill, #57534E text, 1px #D6D3D1 border, 4px corners, Raleway 500 13px, 6px/12px padding */
-.gl-filter-chip {
-  background-color: var(--gl-bg-alt);
-  color: var(--gl-text-secondary);
-  border: 1px solid var(--gl-border-input);
-  border-radius: 4px;
-  font-weight: 500;
-  font-size: 13px;
-  padding: 6px 12px;
-  min-height: 38px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-}
-
-@media (pointer: coarse) {
-  .gl-filter-chip {
-    min-height: 44px;
+@layer components {
+  /* GreenLeaf Default Card: #FFFFFF fill, 1px #E7E5E4 border, 2px #D6D3D1 bottom border, 12px corners, 16px default padding, hover #A8A29E */
+  .gl-card,
+  .gl-card-elevated {
+    background-color: var(--gl-surface);
+    border: 1px solid var(--gl-border-card);
+    border-bottom: 2px solid var(--gl-border-bottom);
+    border-radius: 12px;
+    padding: 16px;
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
-}
 
-.gl-filter-chip:hover {
-  border-color: var(--gl-border-hover);
-}
+  .gl-card:hover,
+  .gl-card-elevated:hover {
+    border-color: var(--gl-border-hover);
+  }
 
-.gl-filter-chip[data-selected="true"] {
-  background-color: var(--gl-primary);
-  color: #FFFFFF;
-  border-color: var(--gl-primary);
-}
+  /* Paper stationery scope: keeps printed invitation cards crisp and readable even when app is in dark mode */
+  .gl-paper-surface {
+    --gl-bg: #FAFAF5;
+    --gl-bg-alt: #F5F5EB;
+    --gl-surface: #FFFFFF;
+    --gl-text: #1C1917;
+    --gl-text-secondary: #57534E;
+    --gl-text-muted: #65605B;
+    --gl-primary: #166534;
+    --gl-primary-hover: #14532D;
+    --gl-primary-active: #052E16;
+    --gl-primary-text: #166534;
+    --gl-primary-soft: #F0FDF4;
+    --gl-border-subtle: #E7E5E4;
+    --gl-border-card: #E7E5E4;
+    --gl-border-bottom: #D6D3D1;
+    --gl-border-input: #D6D3D1;
+    --gl-border-hover: #A8A29E;
+    --gl-chip-success-bg: #DCFCE7;
+    --gl-chip-success-text: #166534;
+    --gl-chip-success-border: #86EFAC;
+    --gl-chip-warn-bg: #FEF9C3;
+    --gl-chip-warn-text: #854D0E;
+    --gl-chip-warn-border: #FDE047;
+    --gl-chip-error-bg: #FEE2E2;
+    --gl-chip-error-text: #B91C1C;
+    --gl-chip-error-border: #FECACA;
+    color: #1C1917;
+  }
 
-/* GreenLeaf Status Chip: 4px corners, Raleway 12px medium, 1.4 line-height, 0.02em tracking */
-.gl-status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
-}
+  .gl-nums {
+    font-variant-numeric: tabular-nums;
+  }
 
-.gl-status-success {
-  background-color: var(--gl-chip-success-bg);
-  color: var(--gl-chip-success-text);
-  border: 1px solid var(--gl-chip-success-border);
-}
+  /* GreenLeaf Buttons: Small 32px / Medium 40px / Large 48px */
+  .gl-btn-primary {
+    background-color: var(--gl-primary);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    height: 40px;
+    padding: 8px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 150ms ease;
+    cursor: pointer;
+  }
 
-.gl-status-warn {
-  background-color: var(--gl-chip-warn-bg);
-  color: var(--gl-chip-warn-text);
-  border: 1px solid var(--gl-chip-warn-border);
-}
+  .gl-btn-primary:hover:not(:disabled) {
+    background-color: var(--gl-primary-hover);
+  }
 
-.gl-status-error {
-  background-color: var(--gl-chip-error-bg);
-  color: var(--gl-chip-error-text);
-  border: 1px solid var(--gl-chip-error-border);
-}
+  .gl-btn-primary:active:not(:disabled) {
+    background-color: var(--gl-primary-active);
+  }
 
-.gl-status-neutral {
-  background-color: var(--gl-bg-alt);
-  color: var(--gl-text-secondary);
-  border: 1px solid var(--gl-border-input);
+  .gl-btn-secondary {
+    background-color: transparent;
+    color: var(--gl-primary-text);
+    border: 2px solid var(--gl-primary-text);
+    border-radius: 8px;
+    font-weight: 600;
+    height: 40px;
+    padding: 8px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 150ms ease;
+    cursor: pointer;
+  }
+
+  .gl-btn-secondary:hover:not(:disabled) {
+    background-color: var(--gl-primary-soft);
+  }
+
+  .gl-btn-ghost {
+    background-color: transparent;
+    color: var(--gl-primary-text);
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    height: 40px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 150ms ease;
+    cursor: pointer;
+  }
+
+  .gl-btn-ghost:hover:not(:disabled) {
+    background-color: var(--gl-bg-alt);
+  }
+
+  .gl-btn-destructive {
+    background-color: var(--gl-destructive);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    height: 40px;
+    padding: 8px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 150ms ease;
+    cursor: pointer;
+  }
+
+  .gl-btn-destructive:hover:not(:disabled) {
+    background-color: var(--gl-destructive-hover);
+  }
+
+  .gl-btn-lg {
+    height: 48px;
+    padding: 12px 24px;
+  }
+
+  .gl-btn-sm {
+    height: 32px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .gl-btn-primary:disabled,
+  .gl-btn-secondary:disabled,
+  .gl-btn-ghost:disabled,
+  .gl-btn-destructive:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* GreenLeaf Text Input: #FFFFFF fill, 1px #D6D3D1 border, #1C1917 text, 8px corners, #A8A29E placeholder, 12px/16px padding, 44px tall */
+  .gl-input {
+    background-color: var(--gl-surface);
+    border: 1px solid var(--gl-border-input);
+    color: var(--gl-text);
+    border-radius: 8px;
+    min-height: 44px;
+    padding: 10px 16px;
+    width: 100%;
+    font-size: 16px;
+    transition: border-color 150ms ease, outline 150ms ease;
+  }
+
+  .gl-input::placeholder {
+    color: var(--gl-text-muted);
+  }
+
+  .gl-input:focus {
+    border-color: var(--gl-primary);
+    outline: 2px solid var(--gl-focus-ring);
+    outline-offset: 0;
+  }
+
+  .gl-input:disabled {
+    background-color: var(--gl-bg-alt);
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .gl-label {
+    display: block;
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--gl-text);
+    margin-bottom: 6px;
+  }
+
+  .gl-helper {
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--gl-text-secondary);
+  }
+
+  /* GreenLeaf Filter Chip: #F5F5EB fill, #57534E text, 1px #D6D3D1 border, 4px corners, Raleway 500 13px, 6px/12px padding */
+  .gl-filter-chip {
+    background-color: var(--gl-bg-alt);
+    color: var(--gl-text-secondary);
+    border: 1px solid var(--gl-border-input);
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: 13px;
+    padding: 6px 12px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+
+  @media (pointer: coarse) {
+    .gl-filter-chip,
+    .gl-btn-primary,
+    .gl-btn-secondary,
+    .gl-btn-ghost,
+    .gl-btn-destructive {
+      min-height: 44px;
+    }
+  }
+
+  .gl-filter-chip:hover {
+    border-color: var(--gl-border-hover);
+  }
+
+  .gl-filter-chip[data-selected="true"] {
+    background-color: var(--gl-primary);
+    color: #FFFFFF;
+    border-color: var(--gl-primary);
+  }
+
+  /* GreenLeaf Status Chip: 4px corners, Raleway 12px medium, 1.4 line-height, 0.02em tracking */
+  .gl-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+  }
+
+  .gl-status-success {
+    background-color: var(--gl-chip-success-bg);
+    color: var(--gl-chip-success-text);
+    border: 1px solid var(--gl-chip-success-border);
+  }
+
+  .gl-status-warn {
+    background-color: var(--gl-chip-warn-bg);
+    color: var(--gl-chip-warn-text);
+    border: 1px solid var(--gl-chip-warn-border);
+  }
+
+  .gl-status-error {
+    background-color: var(--gl-chip-error-bg);
+    color: var(--gl-chip-error-text);
+    border: 1px solid var(--gl-chip-error-border);
+  }
+
+  .gl-status-neutral {
+    background-color: var(--gl-bg-alt);
+    color: var(--gl-text-secondary);
+    border: 1px solid var(--gl-border-input);
+  }
 }
 
 /* Editorial Gallery Carousel Motion */

@@ -85,6 +85,10 @@ export default function HomePage() {
     activeTemplates.find((t) => t.id === heroTemplateId) || activeTemplates[0];
 
   const handleUseTemplate = (templateId: string) => {
+    if (!currentUser) {
+      router.push("/login?next=/dashboard/new");
+      return;
+    }
     const created = createDraftInvitation(templateId);
     if (created) {
       router.push(`/editor/${created.id}`);

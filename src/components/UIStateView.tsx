@@ -38,7 +38,7 @@ export function UIStateWrapper({
         <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-[var(--gl-bg)] border border-[var(--gl-border-card)] mb-3">
           <span
             aria-hidden="true"
-            className="w-2.5 h-2.5 rounded-full bg-[var(--gl-primary)]"
+            className="w-2.5 h-2.5 rounded-full bg-[var(--gl-primary)] animate-pulse motion-reduce:animate-none"
           />
           <span className="font-medium text-sm text-[var(--gl-text)]">{loadingText}</span>
         </div>

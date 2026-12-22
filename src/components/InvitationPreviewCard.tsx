@@ -954,7 +954,9 @@ export function InvitationPreviewCard({
   onReportContent,
 }: InvitationPreviewCardProps) {
   const { settings } = useInvitme();
-  const [coverOpened, setCoverOpened] = useState(!guestRecipient);
+  const [coverOpened, setCoverOpened] = useState(
+    !forceCoverGate && !guestRecipient
+  );
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
   const [isCarouselPlaying, setIsCarouselPlaying] = useState(true);
@@ -969,6 +971,17 @@ export function InvitationPreviewCard({
   const [wishName, setWishName] = useState(guestRecipient || "");
   const [wishMessage, setWishMessage] = useState("");
   const [wishFeedback, setWishFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCoverOpened(!forceCoverGate && !guestRecipient);
+  }, [forceCoverGate, slug, guestRecipient]);
+
+  useEffect(() => {
+    if (guestRecipient) {
+      setRsvpName((prev) => prev || guestRecipient);
+      setWishName((prev) => prev || guestRecipient);
+    }
+  }, [guestRecipient]);
 
   const [festiveTab, setFestiveTab] = useState<"wishes" | "rsvp">(
     data.enableWishes ? "wishes" : "rsvp"
@@ -1060,9 +1073,13 @@ export function InvitationPreviewCard({
             osc.start(ctx.currentTime + idx * 0.12);
             osc.stop(ctx.currentTime + idx * 0.12 + 0.9);
           });
+          window.setTimeout(() => {
+            setAudioPlaying(false);
+            ctx.close().catch(() => {});
+          }, 1250);
         }
       } catch {
-        // Ignore audio context restrictions
+        setAudioPlaying(false);
       }
     }
   };
@@ -1126,7 +1143,7 @@ export function InvitationPreviewCard({
   )}`;
 
   const showCoverGate =
-    forceCoverGate || (!coverOpened && Boolean(guestRecipient));
+    !coverOpened && (forceCoverGate || Boolean(guestRecipient));
   const shortTrackTitle = selectedTrack.title.replace(/\s*\(.*\)/, "");
   const themePalette =
     THEME_COLOR_PALETTES[template.componentKey] ||
@@ -1135,7 +1152,7 @@ export function InvitationPreviewCard({
   return (
     <article
       aria-label={`Undangan Digital ${data.eventTitle}`}
-      className="gl-card p-0 overflow-hidden"
+      className="gl-card gl-paper-surface p-0 overflow-hidden"
       style={{
         borderTopColor: themePalette.primary,
         borderTopWidth: "3px",
@@ -2283,8 +2300,8 @@ export function InvitationPreviewCard({
                         className={`${data.enableWishes ? "pb-6 md:pb-0 md:pr-6" : "max-w-xl mx-auto"} space-y-4`}
                       >
                         <div className="space-y-1">
-                          <span className="text-xs font-mono-code uppercase tracking-widest text-[var(--gl-text-secondary)] block">
-                            // REG-01: PRESENSI TAMU
+                          <span className="text-xs uppercase tracking-widest text-[var(--gl-text-secondary)] block">
+                            Presensi Tamu
                           </span>
                           <h2 id={`rsvp-heading-${slug}`} className="font-serif-heading text-lg font-bold text-[var(--gl-text)]">
                             Konfirmasi Kehadiran
@@ -2364,9 +2381,9 @@ export function InvitationPreviewCard({
 
                           <button
                             type="submit"
-                            className={allowPrimaryButton ? "gl-btn-primary text-xs font-mono-code uppercase tracking-wider w-full py-2" : "gl-btn-secondary text-xs font-mono-code uppercase tracking-wider w-full py-2"}
+                            className={allowPrimaryButton ? "gl-btn-primary text-xs uppercase tracking-wider w-full py-2" : "gl-btn-secondary text-xs uppercase tracking-wider w-full py-2"}
                           >
-                            SUBMIT RSVP
+                            Kirim Konfirmasi
                           </button>
                         </form>
 
@@ -2398,8 +2415,8 @@ export function InvitationPreviewCard({
                         className={`${data.enableRsvp ? "pt-6 md:pt-0 md:pl-6" : "max-w-xl mx-auto"} space-y-4`}
                       >
                         <div className="space-y-1">
-                          <span className="text-xs font-mono-code uppercase tracking-widest text-[var(--gl-text-secondary)] block">
-                            // REG-02: LOG UCAPAN
+                          <span className="text-xs uppercase tracking-widest text-[var(--gl-text-secondary)] block">
+                            Buku Ucapan
                           </span>
                           <h2 id={`wishes-heading-${slug}`} className="font-serif-heading text-lg font-bold text-[var(--gl-text)]">
                             Doa &amp; Pesan Tamu
@@ -2488,13 +2505,19 @@ export function InvitationPreviewCard({
                 <div className="pt-6 border-t border-[var(--gl-border-card)] space-y-6">
                   {/* Segmented Switcher if both are enabled */}
                   {data.enableRsvp && data.enableWishes && (
-                    <div className="flex items-center justify-center gap-1.5 p-1 max-w-sm mx-auto rounded-full bg-[var(--gl-bg)] border border-[var(--gl-border-card)]">
+                    <div
+                      role="tablist"
+                      aria-label="Pilih interaksi tamu"
+                      className="flex items-center justify-center gap-1.5 p-1 max-w-sm mx-auto rounded-full bg-[var(--gl-bg)] border border-[var(--gl-border-card)]"
+                    >
                       <button
                         type="button"
+                        role="tab"
+                        aria-selected={festiveTab === "wishes"}
                         onClick={() => setFestiveTab("wishes")}
                         className={`flex-1 py-1.5 px-3 rounded-full text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 ${
                           festiveTab === "wishes"
-                            ? "bg-[var(--gl-surface)] text-[var(--gl-text)] border border-[var(--gl-border-card)] shadow-xs"
+                            ? "bg-[var(--gl-surface)] text-[var(--gl-text)] border border-[var(--gl-border-card)]"
                             : "text-[var(--gl-text-secondary)] hover:text-[var(--gl-text)]"
                         }`}
                       >
@@ -2503,10 +2526,12 @@ export function InvitationPreviewCard({
                       </button>
                       <button
                         type="button"
+                        role="tab"
+                        aria-selected={festiveTab === "rsvp"}
                         onClick={() => setFestiveTab("rsvp")}
                         className={`flex-1 py-1.5 px-3 rounded-full text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 ${
                           festiveTab === "rsvp"
-                            ? "bg-[var(--gl-surface)] text-[var(--gl-text)] border border-[var(--gl-border-card)] shadow-xs"
+                            ? "bg-[var(--gl-surface)] text-[var(--gl-text)] border border-[var(--gl-border-card)]"
                             : "text-[var(--gl-text-secondary)] hover:text-[var(--gl-text)]"
                         }`}
                       >
@@ -2591,7 +2616,7 @@ export function InvitationPreviewCard({
                               return (
                                 <div key={w.id} className="py-3 flex items-start gap-3">
                                   <div
-                                    className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 select-none shadow-xs"
+                                    className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 select-none border border-[var(--gl-border-card)]"
                                     style={{ backgroundColor: color.bg, color: color.text }}
                                   >
                                     {getGuestInitials(w.guestName)}

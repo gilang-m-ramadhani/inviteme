@@ -50,7 +50,7 @@ export function DevToolsPanel() {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="gl-card px-3.5 py-2 text-xs font-medium text-[var(--gl-text)] shadow-sm flex items-center gap-2 cursor-pointer"
+          className="gl-card px-3.5 py-2 text-xs font-medium text-[var(--gl-text)] flex items-center gap-2 cursor-pointer"
         >
           <span
             aria-hidden="true"
@@ -59,7 +59,7 @@ export function DevToolsPanel() {
           <span>Panel Pengembang</span>
         </button>
       ) : (
-        <div className="gl-card-elevated p-4 w-[340px] sm:w-[380px] space-y-4 text-xs">
+        <div className="gl-card-elevated p-4 w-[calc(100vw-2rem)] max-w-[380px] space-y-4 text-xs">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--gl-border-card)] pb-2.5">
             <span className="font-semibold text-[var(--gl-text)]">
               Panel Pengembang
