@@ -171,6 +171,19 @@ pre,
     font-variant-numeric: tabular-nums;
   }
 
+  /* Per-template typography scope inside InvitationPreviewCard */
+  .gl-tpl-canvas {
+    font-family: var(--tpl-body-font, var(--font-raleway), sans-serif);
+  }
+
+  .gl-tpl-canvas h1,
+  .gl-tpl-canvas h2,
+  .gl-tpl-canvas h3,
+  .gl-tpl-canvas h4,
+  .gl-tpl-canvas .font-serif-heading {
+    font-family: var(--tpl-heading-font, var(--font-merriweather), Georgia, serif);
+  }
+
   /* GreenLeaf Buttons: Small 32px / Medium 40px / Large 48px */
   .gl-btn-primary {
     background-color: var(--gl-primary);

@@ -33,7 +33,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
           {/* Inner cream stationery frame */}
           <rect
             x="12"
@@ -127,7 +127,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
           {/* Left Deep Teak Carved Panel */}
           <rect x="14" y="14" width="128" height="192" rx="8" fill={pal.deepFill} />
           <rect x="22" y="22" width="112" height="176" rx="5" stroke="#FDE68A" strokeOpacity="0.35" strokeWidth="1" />
@@ -185,7 +185,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
           {/* Subtle Swiss baseline grid */}
           <path d="M18 55H342M18 110H342M18 165H342M120 18V202M240 18V202" stroke={pal.primary} strokeOpacity="0.08" strokeWidth="1" />
           {/* Main crisp cotton paper */}
@@ -244,7 +244,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
           <rect x="12" y="12" width="336" height="196" rx="14" fill="#FFFDF9" stroke={pal.primary} strokeOpacity="0.3" strokeWidth="1.4" />
 
           {/* Colorful Festive Bunting Flags */}
@@ -306,7 +306,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
           {/* Outer pointed Islamic arch */}
           <path
             d="M44 208V104C44 54 112 24 180 12C248 24 316 54 316 104V208Z"
@@ -371,7 +371,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
           <rect x="14" y="14" width="332" height="192" rx="6" fill="#FFFFFF" stroke={pal.primary} strokeWidth="1.6" />
           <rect x="20" y="20" width="320" height="180" rx="3" stroke={pal.primary} strokeOpacity="0.28" strokeWidth="1" />
 
@@ -417,7 +417,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
           {/* Left Ticket Main Body */}
           <rect x="16" y="20" width="224" height="180" rx="8" fill="#FFFDF9" stroke={pal.primary} strokeWidth="1.5" />
           {/* Right Burnt Terracotta Stub */}
@@ -546,7 +546,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
           {/* Outer Glasshouse Vault */}
           <path
             d="M24 208V94C24 44 92 16 180 16C268 16 336 44 336 94V208Z"
@@ -608,7 +608,7 @@ export function TemplateArtworkSvg({
           fill="none"
           className={className}
         >
-          <rect width="360" height="220" rx="10" fill={pal.canvasBg} />
+          <rect width="360" height="220" rx="10" fill={pal.canvasBg} fillOpacity="0.45" />
 
           {/* Left Triptych Wing */}
           <rect x="14" y="24" width="66" height="172" rx="6" fill={pal.stageFill} stroke={pal.secondary} strokeWidth="1.4" />

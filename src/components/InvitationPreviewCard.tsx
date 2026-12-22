@@ -11,6 +11,11 @@ import {
 import { ROYALTY_FREE_TRACKS } from "@/lib/initial-data";
 import { useInvitme } from "@/context/InvitmeContext";
 import { TemplateArtworkSvg } from "@/components/TemplateArtworkSvg";
+import { TemplateHeroLayouts } from "@/components/TemplateHeroLayouts";
+import {
+  TEMPLATE_THEMES,
+  getTemplateTheme,
+} from "@/lib/template-themes";
 
 interface InvitationPreviewCardProps {
   template: InvitationTemplate;
@@ -157,91 +162,7 @@ export interface ThemeColorPalette {
   deepFill: string;
 }
 
-export const THEME_COLOR_PALETTES: Record<
-  InvitationTemplate["componentKey"],
-  ThemeColorPalette
-> = {
-  "botanical-ivory": {
-    primary: "#166534",
-    secondary: "#4D7C5D",
-    gold: "#B45309",
-    canvasBg: "#F3F7F0",
-    stageFill: "#DCEFE2",
-    deepFill: "#14532D",
-  },
-  "forest-serif": {
-    primary: "#6E381A",
-    secondary: "#C27D4E",
-    gold: "#D97706",
-    canvasBg: "#FAF2E8",
-    stageFill: "#F2DFCE",
-    deepFill: "#69361A",
-  },
-  "linen-pressed": {
-    primary: "#134E4A",
-    secondary: "#4F8A7B",
-    gold: "#9A5B32",
-    canvasBg: "#F0F7F4",
-    stageFill: "#D9ECE5",
-    deepFill: "#11423E",
-  },
-  "clay-minimal": {
-    primary: "#8A3812",
-    secondary: "#2F855A",
-    gold: "#D97706",
-    canvasBg: "#FEF6EC",
-    stageFill: "#FDE8D0",
-    deepFill: "#9C4221",
-  },
-  "sage-garden": {
-    primary: "#1E563B",
-    secondary: "#689F77",
-    gold: "#C58B32",
-    canvasBg: "#ECF5EE",
-    stageFill: "#D5E9DA",
-    deepFill: "#16462F",
-  },
-  "olive-classic": {
-    primary: "#365314",
-    secondary: "#65832D",
-    gold: "#B45309",
-    canvasBg: "#F6F8EF",
-    stageFill: "#E5ECCF",
-    deepFill: "#2A420E",
-  },
-  "terracotta-warm": {
-    primary: "#7C2D12",
-    secondary: "#276749",
-    gold: "#D97706",
-    canvasBg: "#FBF1E6",
-    stageFill: "#F5DEC9",
-    deepFill: "#823318",
-  },
-  "emerald-heirloom": {
-    primary: "#064E3B",
-    secondary: "#15803D",
-    gold: "#D97706",
-    canvasBg: "#EEF7F2",
-    stageFill: "#D1FAE5",
-    deepFill: "#064E3B",
-  },
-  "canopy-atelier": {
-    primary: "#6B381B",
-    secondary: "#1E4E3A",
-    gold: "#D97706",
-    canvasBg: "#F9F3EA",
-    stageFill: "#E0F0E8",
-    deepFill: "#5E341C",
-  },
-  "solstice-grand": {
-    primary: "#0F3D26",
-    secondary: "#C2702D",
-    gold: "#D97706",
-    canvasBg: "#F9F4E8",
-    stageFill: "#F3E2D0",
-    deepFill: "#0F3D26",
-  },
-};
+export const THEME_COLOR_PALETTES = TEMPLATE_THEMES;
 
 export type TemplateLayoutArchetype =
   | "editorial-split"
@@ -271,18 +192,7 @@ export function getTemplateLayoutArchetype(
 export function getTemplateLayoutLabel(
   componentKey: InvitationTemplate["componentKey"]
 ): string {
-  const arch = getTemplateLayoutArchetype(componentKey);
-  switch (arch) {
-    case "editorial-split":
-      return "Asimetris 2-Kolom";
-    case "letterpress-swiss":
-      return "Swiss Letterpress";
-    case "festive-celebration":
-      return "Pesta Kebun";
-    case "regal-heirloom":
-    default:
-      return "Mahkota Agung";
-  }
+  return getTemplateTheme(componentKey).layoutLabel;
 }
 
 export function TemplateSpecimenCanvas({
@@ -293,11 +203,20 @@ export function TemplateSpecimenCanvas({
     "componentKey" | "accentHex" | "paperHex" | "tier"
   >;
 }) {
-  const pal =
-    THEME_COLOR_PALETTES[template.componentKey] ||
-    THEME_COLOR_PALETTES["botanical-ivory"];
+  const theme = getTemplateTheme(template.componentKey);
 
-  return <TemplateArtworkSvg componentKey={template.componentKey} pal={pal} />;
+  return (
+    <div
+      className="rounded-lg overflow-hidden"
+      style={{
+        backgroundColor: theme.canvasBg,
+        backgroundImage: theme.motifCssUrl,
+        backgroundSize: theme.motifSize,
+      }}
+    >
+      <TemplateArtworkSvg componentKey={template.componentKey} pal={theme} />
+    </div>
+  );
 }
 
 function GalleryPhotoArtwork({
@@ -741,18 +660,30 @@ export function InvitationPreviewCard({
   const showCoverGate =
     !coverOpened && (forceCoverGate || Boolean(guestRecipient));
   const shortTrackTitle = selectedTrack.title.replace(/\s*\(.*\)/, "");
-  const themePalette =
-    THEME_COLOR_PALETTES[template.componentKey] ||
-    THEME_COLOR_PALETTES["botanical-ivory"];
+  const activeTheme = getTemplateTheme(template.componentKey);
+  const themePalette = activeTheme;
 
   return (
     <article
       aria-label={`Undangan Digital ${data.eventTitle}`}
-      className="gl-card gl-paper-surface p-0 overflow-hidden"
-      style={{
-        borderTopColor: themePalette.primary,
-        borderTopWidth: "3px",
-      }}
+      className="gl-card gl-paper-surface gl-tpl-canvas p-0 overflow-hidden"
+      style={
+        {
+          borderTopColor: activeTheme.primary,
+          borderTopWidth: "4px",
+          backgroundColor: activeTheme.surfaceBg,
+          backgroundImage: activeTheme.motifCssUrl,
+          backgroundSize: activeTheme.motifSize,
+          "--tpl-heading-font": activeTheme.headingFont,
+          "--tpl-body-font": activeTheme.bodyFont,
+          "--gl-primary": activeTheme.primary,
+          "--gl-primary-text": activeTheme.primary,
+          "--gl-primary-soft": activeTheme.stageFill,
+          "--gl-text": activeTheme.textColor,
+          "--gl-text-secondary": activeTheme.mutedColor,
+          "--gl-border-card": activeTheme.borderColor,
+        } as React.CSSProperties
+      }
     >
       {/* Top Header */}
       <div
@@ -844,204 +775,14 @@ export function InvitationPreviewCard({
             compactMode ? "p-6 space-y-4" : "p-6 sm:p-8 space-y-8"
           }`}
         >
-          {/* Main Invitation Header — Theme-Specific Composition */}
-          {(() => {
-            const layoutArch = getTemplateLayoutArchetype(template.componentKey);
-
-            if (layoutArch === "editorial-split") {
-              return (
-                <div
-                  className={`${
-                    compactMode ? "pb-4" : "pb-6"
-                  } border-b border-[var(--gl-border-card)] grid grid-cols-1 md:grid-cols-12 gap-6 items-center`}
-                >
-                  <div className="md:col-span-5">
-                    <TemplateSpecimenCanvas template={template} />
-                  </div>
-                  <div className="md:col-span-7 space-y-2.5 text-left">
-                    <div className="inline-flex items-center gap-2">
-                      <TemplateBotanicalMotif
-                        componentKey={template.componentKey}
-                        accentHex={themePalette.primary}
-                      />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gl-text-secondary)]">
-                        {data.eventTitle}
-                      </span>
-                    </div>
-                    <h2 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[var(--gl-text)] leading-tight">
-                      {data.hostPrimary}
-                      {data.hostSecondary ? (
-                        <span className="block text-lg sm:text-xl font-normal text-[var(--gl-text-secondary)] mt-1">
-                          &amp; {data.hostSecondary}
-                        </span>
-                      ) : null}
-                    </h2>
-                    {!compactMode &&
-                      (data.hostParentsPrimary || data.hostParentsSecondary) && (
-                        <div className="text-xs sm:text-sm text-[var(--gl-text-secondary)] space-y-0.5 pt-1 border-l-2 pl-3" style={{ borderColor: themePalette.primary }}>
-                          {data.hostParentsPrimary && (
-                            <p>{data.hostParentsPrimary}</p>
-                          )}
-                          {data.hostParentsSecondary && (
-                            <p>{data.hostParentsSecondary}</p>
-                          )}
-                        </div>
-                      )}
-                    <p className="text-sm text-[var(--gl-text-secondary)] pt-1 leading-relaxed">
-                      {data.greetingText}
-                    </p>
-                  </div>
-                </div>
-              );
-            }
-
-            if (layoutArch === "letterpress-swiss") {
-              return (
-                <div
-                  className={`text-center ${
-                    compactMode ? "space-y-3 pb-4" : "space-y-4 pb-6"
-                  } border-b-2 border-double border-[var(--gl-border-card)]`}
-                >
-                  {/* Swiss Minimalist Date Ribbon */}
-                  <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded bg-[var(--gl-bg)] border border-[var(--gl-border-card)] font-mono-code text-xs font-semibold text-[var(--gl-text)]">
-                    <span style={{ color: themePalette.primary }}>◆</span>
-                    <span>{formattedDate}</span>
-                    <span style={{ color: themePalette.primary }}>◆</span>
-                  </div>
-
-                  {!compactMode && (
-                    <div className="max-w-md mx-auto">
-                      <TemplateSpecimenCanvas template={template} />
-                    </div>
-                  )}
-
-                  <div className="space-y-1">
-                    <span className="text-xs font-medium tracking-widest uppercase text-[var(--gl-text-secondary)] block">
-                      {data.eventTitle}
-                    </span>
-                    <h2 className="font-serif-heading text-2xl sm:text-4xl font-bold text-[var(--gl-text)] tracking-tight">
-                      {data.hostPrimary}
-                      {data.hostSecondary ? (
-                        <span className="block text-lg sm:text-2xl font-light text-[var(--gl-text-secondary)] mt-1">
-                          &amp; {data.hostSecondary}
-                        </span>
-                      ) : null}
-                    </h2>
-                  </div>
-
-                  {!compactMode &&
-                    (data.hostParentsPrimary || data.hostParentsSecondary) && (
-                      <div className="text-xs sm:text-sm text-[var(--gl-text-secondary)] max-w-lg mx-auto space-y-1 pt-1 italic">
-                        {data.hostParentsPrimary && <p>{data.hostParentsPrimary}</p>}
-                        {data.hostParentsSecondary && (
-                          <p>{data.hostParentsSecondary}</p>
-                        )}
-                      </div>
-                    )}
-
-                  <p className="text-sm text-[var(--gl-text-secondary)] max-w-xl mx-auto pt-1 leading-relaxed font-sans">
-                    {data.greetingText}
-                  </p>
-                </div>
-              );
-            }
-
-            if (layoutArch === "festive-celebration") {
-              return (
-                <div
-                  className={`text-center ${
-                    compactMode ? "space-y-2 pb-4" : "space-y-4 pb-6"
-                  } border-b border-[var(--gl-border-card)]`}
-                >
-                  {!compactMode && (
-                    <div className="max-w-md mx-auto">
-                      <TemplateSpecimenCanvas template={template} />
-                    </div>
-                  )}
-
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: themePalette.stageFill, color: themePalette.primary }}>
-                    <TemplateBotanicalMotif
-                      componentKey={template.componentKey}
-                      accentHex={themePalette.primary}
-                    />
-                    <span>{data.eventTitle}</span>
-                  </div>
-
-                  <h2 className="font-serif-heading text-2xl sm:text-3xl font-extrabold text-[var(--gl-text)]">
-                    {data.hostPrimary}
-                    {data.hostSecondary ? (
-                      <span className="block text-lg sm:text-2xl font-medium text-[var(--gl-text-secondary)] mt-1">
-                        {data.hostSecondary}
-                      </span>
-                    ) : null}
-                  </h2>
-
-                  {!compactMode &&
-                    (data.hostParentsPrimary || data.hostParentsSecondary) && (
-                      <div className="text-xs sm:text-sm text-[var(--gl-text-secondary)] max-w-lg mx-auto space-y-1 pt-1">
-                        {data.hostParentsPrimary && <p>{data.hostParentsPrimary}</p>}
-                        {data.hostParentsSecondary && (
-                          <p>{data.hostParentsSecondary}</p>
-                        )}
-                      </div>
-                    )}
-
-                  <p className="max-w-lg mx-auto text-sm text-[var(--gl-text-secondary)] leading-relaxed pt-1">
-                    {data.greetingText}
-                  </p>
-                </div>
-              );
-            }
-
-            // Regal Heirloom Layout (Default)
-            return (
-              <div
-                className={`text-center ${
-                  compactMode ? "space-y-2 pb-4" : "space-y-3.5 pb-6"
-                } border-b border-[var(--gl-border-card)]`}
-              >
-                {!compactMode && (
-                  <div className="max-w-md mx-auto">
-                    <TemplateSpecimenCanvas template={template} />
-                  </div>
-                )}
-                <div className="inline-flex flex-col items-center gap-1.5 text-[var(--gl-primary-text)]">
-                  {compactMode && (
-                    <TemplateBotanicalMotif
-                      componentKey={template.componentKey}
-                      accentHex={themePalette.primary}
-                    />
-                  )}
-                  <span className="text-xs font-medium text-[var(--gl-text-secondary)] tracking-wide">
-                    {data.eventTitle}
-                  </span>
-                </div>
-
-                <h2 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[var(--gl-text)]">
-                  {data.hostPrimary}
-                  {data.hostSecondary ? (
-                    <span className="block text-lg sm:text-2xl font-normal text-[var(--gl-text-secondary)] mt-1">
-                      &amp; {data.hostSecondary}
-                    </span>
-                  ) : null}
-                </h2>
-
-                {!compactMode &&
-                  (data.hostParentsPrimary || data.hostParentsSecondary) && (
-                    <div className="text-xs sm:text-sm text-[var(--gl-text-secondary)] max-w-lg mx-auto space-y-1 pt-1">
-                      {data.hostParentsPrimary && <p>{data.hostParentsPrimary}</p>}
-                      {data.hostParentsSecondary && (
-                        <p>{data.hostParentsSecondary}</p>
-                      )}
-                    </div>
-                  )}
-
-                <p className="text-sm sm:text-base text-[var(--gl-text-secondary)] max-w-xl mx-auto pt-1 leading-relaxed">
-                  {data.greetingText}
-                </p>
-              </div>
-            );
-          })()}
+          {/* Main Invitation Header — 10 Unique Template Hero Layouts */}
+          <TemplateHeroLayouts
+            template={template}
+            data={data}
+            theme={activeTheme}
+            formattedDate={formattedDate}
+            compactMode={compactMode}
+          />
 
           {/* Date, Time & Venue — Archetype-Adaptive Layout */}
           {(() => {

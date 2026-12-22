@@ -33,6 +33,9 @@ export const metadata: Metadata = {
     "Buat undangan digital untuk pernikahan, ulang tahun, aqiqah, wisuda, dan acara kolega.",
 };
 
+const TEMPLATE_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=DM+Serif+Display&family=Fredoka:wght@500;600;700&family=Libre+Baskerville:wght@400;700&family=Nunito:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Syne:wght@600;700&display=swap";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -44,6 +47,15 @@ export default function RootLayout({
       data-theme="light"
       className={`${merriweather.variable} ${raleway.variable} ${firaCode.variable}`}
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="stylesheet" href={TEMPLATE_FONTS_HREF} />
+      </head>
       <body className="min-h-dvh flex flex-col">
         <a
           href="#main-content"
