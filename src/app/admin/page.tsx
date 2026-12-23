@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { navigateTabs } from "@/components/tab-navigation";
 import Link from "next/link";
 import { useInvitme } from "@/context/InvitmeContext";
 import { EVENT_CATEGORIES } from "@/lib/initial-data";
@@ -77,8 +78,11 @@ export default function AdminDashboardPage() {
   const [newTplReason] = useState("Menambah variasi template katalog");
 
   const [editPkgId, setEditPkgId] = useState("pkg-populer");
-  const [editPkgPrice, setEditPkgPrice] = useState(99000);
-  const [editPkgCoins, setEditPkgCoins] = useState(12);
+  const selectedPackage = coinPackages.find((pkg) => pkg.id === editPkgId) ?? coinPackages[0];
+  const [priceInput, setEditPkgPrice] = useState<number | null>(null);
+  const [coinsInput, setEditPkgCoins] = useState<number | null>(null);
+  const editPkgPrice = priceInput ?? selectedPackage?.priceIdr;
+  const editPkgCoins = coinsInput ?? selectedPackage?.coins;
   const [editPkgReason, setEditPkgReason] = useState(
     "Penyesuaian harga paket koin"
   );
@@ -163,9 +167,9 @@ export default function AdminDashboardPage() {
     document.body.removeChild(link);
   };
 
-  if (require2faLock) {
+  if (require2faLock && currentUser && currentUser.role !== "super_admin") {
     return (
-      <div className="max-w-md mx-auto px-4 py-16">
+      <div className="studio-gate max-w-md mx-auto px-4 py-16">
         <div className="gl-card p-6 sm:p-8 space-y-6">
           <span className="gl-status-chip gl-status-warn">
             Keamanan Super Admin
@@ -246,7 +250,7 @@ export default function AdminDashboardPage() {
 
   if (!currentUser || currentUser.role !== "super_admin") {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+      <div className="studio-gate max-w-3xl mx-auto px-4 py-16 text-center">
         <div className="gl-card p-8 space-y-4">
           <span className="gl-status-chip gl-status-error">Akses Terbatas</span>
           <h1 className="font-serif-heading text-2xl font-bold text-[var(--gl-text)]">
@@ -272,9 +276,9 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8">
+    <div className="studio-page admin-page admin-workspace max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8">
       {/* Top Operational Header */}
-      <div className="gl-card p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="studio-heading gl-card p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="gl-status-chip gl-status-success">
@@ -337,11 +341,11 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Module Navigation Bar */}
       <div
         role="tablist"
+        onKeyDown={navigateTabs}
         aria-label="Modul Pengelolaan"
-        className="flex flex-wrap gap-2 border-b border-[var(--gl-border-card)] pb-4"
+        className="admin-menu"
       >
         {(
           [
@@ -378,6 +382,7 @@ export default function AdminDashboardPage() {
             role="tab"
             type="button"
             aria-selected={activeTab === tab.id}
+            tabIndex={activeTab === tab.id ? 0 : -1}
             aria-controls={`admin-panel-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
             data-selected={activeTab === tab.id}
@@ -1313,8 +1318,9 @@ export default function AdminDashboardPage() {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
+                    if (!selectedPackage || editPkgPrice == null || editPkgCoins == null) return;
                     const res = adminUpdateCoinPackage(
-                      editPkgId,
+                      selectedPackage.id,
                       {
                         priceIdr: editPkgPrice,
                         coins: editPkgCoins,
@@ -1332,15 +1338,12 @@ export default function AdminDashboardPage() {
                     </label>
                     <select
                       id="pkg-sel"
-                      value={editPkgId}
+                      value={selectedPackage?.id ?? ""}
                       onChange={(e) => {
                         const id = e.target.value;
                         setEditPkgId(id);
-                        const found = coinPackages.find((p) => p.id === id);
-                        if (found) {
-                          setEditPkgPrice(found.priceIdr);
-                          setEditPkgCoins(found.coins);
-                        }
+                        setEditPkgPrice(null);
+                        setEditPkgCoins(null);
                       }}
                       className="gl-input text-sm"
                     >
@@ -1365,7 +1368,7 @@ export default function AdminDashboardPage() {
                         id="pkg-coins"
                         type="number"
                         min={1}
-                        value={editPkgCoins}
+                        value={editPkgCoins ?? ""}
                         onChange={(e) =>
                           setEditPkgCoins(Number(e.target.value))
                         }
@@ -1384,7 +1387,7 @@ export default function AdminDashboardPage() {
                         id="pkg-price"
                         type="number"
                         step={1000}
-                        value={editPkgPrice}
+                        value={editPkgPrice ?? ""}
                         onChange={(e) =>
                           setEditPkgPrice(Number(e.target.value))
                         }
@@ -1678,7 +1681,7 @@ export default function AdminDashboardPage() {
             <div className="gl-card p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-serif-heading text-xl font-bold">
+                  <h2 id="audit-log-title" className="font-serif-heading text-xl font-bold">
                     Jejak Audit Sistem
                   </h2>
                   <p className="text-xs text-[var(--gl-text-secondary)]">
@@ -1693,7 +1696,7 @@ export default function AdminDashboardPage() {
                   Unduh CSV
                 </button>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" role="region" aria-labelledby="audit-log-title" tabIndex={0}>
 
               <table className="w-full text-left border-collapse text-xs">
                 <thead>

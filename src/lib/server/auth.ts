@@ -133,8 +133,8 @@ export function checkAdminAccess(
     }
   }
 
-  // Enforce server-verified MFA (Supabase AAL2 or verified HttpOnly MFA session claim)
-  if (!user.mfaVerified) {
+  // Super Admin can access all admin routes directly without 2FA; other admin sub-roles require server-verified MFA
+  if (user.adminRole !== 'super_admin' && !user.mfaVerified) {
     return { ok: false, reason: 'mfa_required' };
   }
 

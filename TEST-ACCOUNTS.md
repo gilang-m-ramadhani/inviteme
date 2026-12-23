@@ -20,15 +20,13 @@ Seluruh akun seed menggunakan kata sandi default: **`rahasia123`**
 
 ---
 
-## 2. Verifikasi Dua Langkah (MFA) Admin
+## 2. Akses Panel Admin & Verifikasi Dua Langkah (MFA)
 
-Panel `/admin` dan seluruh endpoint `/api/admin/*` mensyaratkan sesi admin yang sudah terverifikasi MFA di server (`POST /api/admin/mfa/verify`).
-
-- **Kode MFA Lokal (Development / `ENABLE_LOCAL_ADMIN_MFA=true`):** `123456`
-- **Kode MFA Staging/Custom:** diatur melalui environment variable `ADMIN_MFA_CODE` (6 digit).
-- **Production (Supabase Auth):** menggunakan Supabase MFA (`aal2`) pada JWT sesi.
-
-> Jika menjalankan `next start` secara lokal dan ingin menguji login MFA admin, jalankan dengan env `ADMIN_MFA_CODE=123456` atau `ENABLE_LOCAL_ADMIN_MFA=true`.
+- **Super Admin (`admin@inviteme.id`)** dapat langsung masuk ke `/admin` dan seluruh endpoint `/api/admin/*` **tanpa perlu verifikasi 2FA/MFA**.
+- **Sub-role admin lainnya** (`operations`, `finance`, `support`, `content_manager`) tetap memerlukan verifikasi MFA di server (`POST /api/admin/mfa/verify`):
+  - **Kode MFA Lokal (Development / `ENABLE_LOCAL_ADMIN_MFA=true`):** `123456`
+  - **Kode MFA Staging/Custom:** diatur melalui environment variable `ADMIN_MFA_CODE` (6 digit).
+  - **Production (Supabase Auth):** menggunakan Supabase MFA (`aal2`) pada JWT sesi.
 
 ---
 
