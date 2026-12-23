@@ -474,6 +474,7 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
   const getUserFreeQuotaRemaining = (userId: string): number => {
     const u = users.find((item) => item.id === userId);
     if (!u) return 0;
+    if (u.role === "super_admin") return Number.POSITIVE_INFINITY;
     return Math.max(0, settings.defaultFreeQuota - u.freeQuotaUsed);
   };
 
@@ -481,9 +482,22 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
     userId: string,
     templateId: string
   ): PublishCostBreakdown => {
+    const u = users.find((item) => item.id === userId);
     const tpl = templates.find((t) => t.id === templateId) || templates[0];
-    const freeRemaining = getUserFreeQuotaRemaining(userId);
     const currentBalance = getUserCoinBalance(userId);
+    if (u?.role === "super_admin") {
+      return {
+        usesFreeQuota: true,
+        baseCoinCost: 0,
+        surchargeCoinCost: 0,
+        totalCoinsRequired: 0,
+        currentBalance,
+        balanceAfter: currentBalance,
+        canAfford: true,
+        templateTier: tpl.tier,
+      };
+    }
+    const freeRemaining = getUserFreeQuotaRemaining(userId);
     const usesFreeQuota = freeRemaining > 0;
     const baseCoinCost = usesFreeQuota ? 0 : settings.baseInvitationCoinCost;
     const surchargeCoinCost =
@@ -942,7 +956,9 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
     if (usedQuota) {
       setUsers((prev) =>
         prev.map((u) =>
-          u.id === inv.userId ? { ...u, freeQuotaUsed: u.freeQuotaUsed + 1 } : u
+          u.id === inv.userId && u.role !== "super_admin"
+            ? { ...u, freeQuotaUsed: u.freeQuotaUsed + 1 }
+            : u
         )
       );
     }

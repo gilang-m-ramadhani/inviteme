@@ -844,6 +844,7 @@ class MockDatabase {
     const tpl = this.templates.get(inv.template_id);
     if (!tpl || !tpl.is_active) return { ok: false, error: 'template_unavailable' };
 
+    const isSuperAdmin = this.getAdminRole(user.id) === 'super_admin';
     const maxFree = this.getSetting('defaultFreeQuota', 2);
     const baseCost = this.getSetting('baseInvitationCoinCost', 5);
     const surcharge = tpl.coin_cost;
@@ -851,7 +852,11 @@ class MockDatabase {
     let totalCoins = 0;
     let paidWith: InvitationPaidWith = 'free_quota';
 
-    if (user.free_quota_used < maxFree) {
+    if (isSuperAdmin) {
+      // Super Admin has unlimited quota across all templates (free & premium)
+      totalCoins = 0;
+      paidWith = 'free_quota';
+    } else if (user.free_quota_used < maxFree) {
       if (tpl.tier === 'free') {
         totalCoins = 0;
         paidWith = 'free_quota';
@@ -885,7 +890,7 @@ class MockDatabase {
       }
     }
 
-    if (paidWith === 'free_quota' || paidWith === 'free_quota_and_coins') {
+    if (!isSuperAdmin && (paidWith === 'free_quota' || paidWith === 'free_quota_and_coins')) {
       this.profiles.set(user.id, {
         ...user,
         free_quota_used: user.free_quota_used + 1,
@@ -920,27 +925,30 @@ class MockDatabase {
       return { ok: false, error: 'invalid_status' };
     }
 
-    const cost = this.getSetting('extensionCoinCost', 2);
+    const isSuperAdmin = this.getAdminRole(inv.user_id) === 'super_admin';
+    const cost = isSuperAdmin ? 0 : this.getSetting('extensionCoinCost', 2);
     const months = this.getSetting('extensionMonths', 6);
     const idempotencyKey = `extend:${inv.id}:${requestId}`;
 
-    const ledgerRes = this.applyCoinLedger({
-      userId: inv.user_id,
-      type: 'spend',
-      amount: -cost,
-      idempotencyKey,
-      invitationId: inv.id,
-      note: `Perpanjangan masa aktif +${months} bulan untuk ${inv.title}`,
-      actorId: inv.user_id,
-    });
+    if (cost > 0) {
+      const ledgerRes = this.applyCoinLedger({
+        userId: inv.user_id,
+        type: 'spend',
+        amount: -cost,
+        idempotencyKey,
+        invitationId: inv.id,
+        note: `Perpanjangan masa aktif +${months} bulan untuk ${inv.title}`,
+        actorId: inv.user_id,
+      });
 
-    if (!ledgerRes.ok) {
-      return { ok: false, error: ledgerRes.error || 'insufficient_coins' };
-    }
+      if (!ledgerRes.ok) {
+        return { ok: false, error: ledgerRes.error || 'insufficient_coins' };
+      }
 
-    // H06: Do NOT re-apply extension duration or coin spend on idempotent retry
-    if (ledgerRes.idempotentHit) {
-      return { ok: true, invitation: inv, idempotent: true };
+      // H06: Do NOT re-apply extension duration or coin spend on idempotent retry
+      if (ledgerRes.idempotentHit) {
+        return { ok: true, invitation: inv, idempotent: true };
+      }
     }
 
     const currentExpiry = inv.expires_at ? new Date(inv.expires_at).getTime() : Date.now();

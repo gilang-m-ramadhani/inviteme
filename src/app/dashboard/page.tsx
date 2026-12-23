@@ -7,6 +7,7 @@ import { useInvitme } from "@/context/InvitmeContext";
 import { InvitationStatus } from "@/types/invitme";
 import { UIStateWrapper } from "@/components/UIStateView";
 import { GuestBlastDrawer } from "@/components/GuestBlastDrawer";
+import { TemplateThumbnail } from "@/components/TemplateThumbnail";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -68,7 +69,7 @@ export default function DashboardPage() {
 
   if (!currentUser) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
+      <div className="studio-gate max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
         <div className="gl-card p-8 space-y-4">
           <h1 className="font-serif-heading text-2xl font-bold">
             Masuk untuk Mengelola Undangan
@@ -121,9 +122,9 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8">
+    <div className="studio-page dashboard-page max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8">
       {/* Top Account & Action Header */}
-      <div className="gl-card p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="studio-heading gl-card p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2">
           <p className="text-xs font-medium text-[var(--gl-text-secondary)]">
             Dashboard Undangan
@@ -132,20 +133,24 @@ export default function DashboardPage() {
             Halo, {currentUser.name}
           </h1>
           <p className="text-sm text-[var(--gl-text-secondary)] max-w-xl leading-relaxed">
-            {freeQuotaRemaining > 0
+            {currentUser.role === "super_admin"
+              ? "Akun Super Admin memiliki kuota undangan tanpa batas untuk seluruh template gratis maupun premium."
+              : freeQuotaRemaining > 0
               ? `Anda memiliki sisa ${freeQuotaRemaining} dari ${settings.defaultFreeQuota} kuota undangan gratis. Kuota hanya digunakan saat undangan diterbitkan.`
               : `Kuota ${settings.defaultFreeQuota} undangan gratis Anda telah digunakan. Undangan berikutnya dapat diterbitkan dengan ${settings.baseInvitationCoinCost} koin untuk template dasar atau tambahan +${settings.premium1CoinSurcharge} koin untuk template premium.`}
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-6 shrink-0">
-          <div className="border-t sm:border-t-0 sm:border-l border-[var(--gl-border-card)] pt-4 sm:pt-0 sm:pl-6 text-xs space-y-1.5 min-w-[180px]">
+          <div className="studio-balance border-t sm:border-t-0 sm:border-l border-[var(--gl-border-card)] pt-4 sm:pt-0 sm:pl-6 text-xs space-y-1.5 min-w-[180px]">
             <div className="flex items-center justify-between gap-4">
               <span className="text-[var(--gl-text-secondary)]">
                 Kuota Gratis
               </span>
               <strong className="font-mono-code text-sm text-[var(--gl-primary-text)]">
-                {freeQuotaRemaining} / {settings.defaultFreeQuota}
+                {currentUser.role === "super_admin"
+                  ? "Unlimited"
+                  : `${freeQuotaRemaining} / ${settings.defaultFreeQuota}`}
               </strong>
             </div>
             <div className="flex items-center justify-between gap-4">
@@ -190,7 +195,7 @@ export default function DashboardPage() {
       )}
 
       {/* Status Filter & Search Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="studio-filters flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -287,52 +292,54 @@ export default function DashboardPage() {
             }. Silakan buka undangan digital kami di: ${shareUrl}`;
 
             return (
-              <div key={inv.id} className="gl-card p-6 space-y-6">
+              <div key={inv.id} className="invitation-record gl-card p-6 space-y-6">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 border-b border-[var(--gl-border-card)] pb-4">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {inv.status === "published" && (
-                        <span className="gl-status-chip gl-status-success">
-                          Terbit
-                        </span>
-                      )}
-                      {inv.status === "draft" && (
-                        <span className="gl-status-chip gl-status-warn">
-                          Draf
-                        </span>
-                      )}
-                      {inv.status === "ended" && (
-                        <span className="gl-status-chip gl-status-neutral">
-                          Selesai
-                        </span>
-                      )}
-                      {inv.status === "suspended" && (
-                        <span className="gl-status-chip gl-status-error">
-                          Ditangguhkan
-                        </span>
-                      )}
+                  <div className="invitation-identity">
+                    <TemplateThumbnail template={tpl} />
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {inv.status === "published" && (
+                          <span className="gl-status-chip gl-status-success">
+                            Terbit
+                          </span>
+                        )}
+                        {inv.status === "draft" && (
+                          <span className="gl-status-chip gl-status-warn">
+                            Draf
+                          </span>
+                        )}
+                        {inv.status === "ended" && (
+                          <span className="gl-status-chip gl-status-neutral">
+                            Selesai
+                          </span>
+                        )}
+                        {inv.status === "suspended" && (
+                          <span className="gl-status-chip gl-status-error">
+                            Ditangguhkan
+                          </span>
+                        )}
 
-                      <span className="font-mono-code text-xs text-[var(--gl-text-secondary)]">
-                        /{inv.slug}
-                      </span>
-                      <span className="text-xs text-[var(--gl-text-muted)]">
-                        — {tpl.name}
-                      </span>
+                        <span className="font-mono-code text-xs text-[var(--gl-text-secondary)]">
+                          /{inv.slug}
+                        </span>
+                        <span className="text-xs text-[var(--gl-text-muted)]">
+                          — {tpl.name}
+                        </span>
+                      </div>
+
+                      <h2 className="font-serif-heading text-xl font-bold text-[var(--gl-text)]">
+                        {inv.title}
+                      </h2>
+
+                      <p className="text-xs text-[var(--gl-text-secondary)]">
+                        Acara: <strong>{inv.eventDate}</strong> di{" "}
+                        {inv.data.venueName}
+                        {inv.expiresAt
+                          ? ` (Aktif hingga ${inv.expiresAt.slice(0, 10)})`
+                          : ""}
+                      </p>
                     </div>
-
-                    <h2 className="font-serif-heading text-xl font-bold text-[var(--gl-text)]">
-                      {inv.title}
-                    </h2>
-
-                    <p className="text-xs text-[var(--gl-text-secondary)]">
-                      Acara: <strong>{inv.eventDate}</strong> di{" "}
-                      {inv.data.venueName}
-                      {inv.expiresAt
-                        ? ` (Aktif hingga ${inv.expiresAt.slice(0, 10)})`
-                        : ""}
-                    </p>
                   </div>
-
                   {/* Card Actions */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <Link

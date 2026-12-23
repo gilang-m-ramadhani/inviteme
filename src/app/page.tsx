@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import styles from "./Home.module.css";
+import { getTemplateTheme } from "@/lib/template-themes";
 import { useRouter } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 import { EVENT_CATEGORIES } from "@/lib/initial-data";
@@ -89,6 +91,8 @@ export default function HomePage() {
   const heroTemplate =
     activeTemplates.find((t) => t.id === heroTemplateId) || activeTemplates[0];
 
+  const heroTheme = heroTemplate && getTemplateTheme(heroTemplate.componentKey);
+
   const handleUseTemplate = async (templateId: string) => {
     if (!currentUser) {
       router.push(
@@ -160,132 +164,49 @@ export default function HomePage() {
 
   return (
     <div className="space-y-16 md:space-y-24 pb-8">
-      {/* Section 1: Hero */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 md:pt-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          <div className="lg:col-span-6 space-y-6">
-            <h1 className="font-serif-heading text-display-gl text-[var(--gl-text)]">
-              Setiap Momen Punya Cerita.
-            </h1>
-
-            <p className="text-base sm:text-lg text-[var(--gl-text-secondary)] leading-relaxed">
-              Buat undangan digital yang mencerminkan momen spesialmu. Desain gratis, bayar saat siap dibagikan.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="/dashboard/new"
-                className={
-                  previewModalTemplate
-                    ? "gl-btn-secondary text-base"
-                    : "gl-btn-primary text-base"
-                }
-              >
-                Buat Undangan Gratis
-              </Link>
-              <Link
-                href="/rina-adhi?to=Bpk.+Hendra+Wijaya"
-                className="gl-btn-ghost text-base px-4"
-              >
-                Lihat Contoh Undangan
-              </Link>
-            </div>
-
-            <div className="pt-4 border-t border-[var(--gl-border-card)] space-y-2.5 text-xs sm:text-sm text-[var(--gl-text-secondary)]">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {[
-                  `${settings.defaultFreeQuota} Kuota Undangan Gratis`,
-                  `Akses ${freeTemplatesCount} Template Dasar`,
-                  `Aktif ${settings.activeDaysAfterEvent} Hari Pasca Acara`,
-                ].map((point) => (
-                  <span
-                    key={point}
-                    className="inline-flex items-center gap-1.5 font-medium text-[var(--gl-text)]"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="text-[var(--gl-primary-text)] shrink-0"
-                    >
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                    {point}
-                  </span>
-                ))}
-              </div>
-              {currentUser && (
-                <p className="text-xs text-[var(--gl-text-muted)] gl-nums">
-                  Status akun ({currentUser.name}): sisa{" "}
-                  <strong className="text-[var(--gl-text)]">
-                    {freeQuotaRemaining}/{settings.defaultFreeQuota}
-                  </strong>{" "}
-                  kuota gratis · saldo{" "}
-                  <strong className="text-[var(--gl-text)]">
-                    {userBalance} koin
-                  </strong>
-                  {starterPackage
-                    ? ` (mulai Rp ${starterPackage.pricePerCoinIdr.toLocaleString("id-ID")}/koin)`
-                    : ""}
-                </p>
-              )}
-            </div>
+      <section aria-labelledby="home-title" className={styles.hero}>
+        <div className={styles.copy}>
+          <h1 id="home-title" className="font-serif-heading">Undangan digital untuk hari istimewa Anda.</h1>
+          <p className={styles.intro}>Pilih desain, tulis cerita acara Anda, lalu bagikan undangannya ke tamu lewat WhatsApp.</p>
+          <div className={styles.actions}>
+            <Link href="/dashboard/new" className={previewModalTemplate ? "gl-btn-secondary" : "gl-btn-primary"}>Buat undangan</Link>
+            <a href="#katalog-template" className="gl-btn-ghost">Jelajahi template <span aria-hidden="true">↓</span></a>
           </div>
-
-          {/* Right Column: Live Miniature Preview */}
-          <div className="lg:col-span-6 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <span className="text-xs font-medium text-[var(--gl-text-secondary)]">
-                Pratinjau desain
-              </span>
-              <div className="flex flex-wrap gap-1.5">
+          <p className={styles.terms}>
+            {settings.defaultFreeQuota} kuota undangan gratis · {freeTemplatesCount} template dasar<br />
+            Tautan aktif hingga {settings.activeDaysAfterEvent} hari setelah acara.
+          </p>
+          {currentUser && <p className={styles.account}>{currentUser.role === "super_admin" ? "Kuota Anda Unlimited (Super Admin)" : `Sisa kuota Anda ${freeQuotaRemaining}/${settings.defaultFreeQuota}`} · Saldo {userBalance} koin{starterPackage && ` · Mulai Rp ${starterPackage.pricePerCoinIdr.toLocaleString("id-ID")}/koin`}</p>}
+        </div>
+        {heroTemplate && heroTheme && (
+          <figure className={styles.showcase}>
+            <div className={styles.desk}>
+              <div className={styles.paperBack} aria-hidden="true" style={{backgroundImage: `url(/wedding/${heroTheme.kitId}/pattern.svg)`}} />
+              <div className={styles.paper} style={{backgroundColor: heroTheme.kitBg, color: heroTheme.kitFg, backgroundImage: `url(/wedding/${heroTheme.kitId}/hero-art.svg)`, fontFamily: heroTheme.headingFont}}>
+                <span>{heroTemplate.categorySlug === "wedding" ? "Undangan pernikahan" : heroTemplate.defaultData.eventTitle}</span>
+                <strong>{heroTemplate.defaultData.hostPrimary}</strong>
+                {heroTemplate.categorySlug === "wedding" && <><i aria-hidden="true">&amp;</i><strong>{heroTemplate.defaultData.hostSecondary}</strong></>}
+              </div>
+            </div>
+            <figcaption className={styles.caption}>
+              <div role="group" aria-label="Pilih contoh sampul" className={styles.options}>
                 {[
                   { id: "tpl-01", label: "Pernikahan" },
                   { id: "tpl-04", label: "Ulang Tahun" },
                   { id: "tpl-08", label: "Premium" },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setHeroTemplateId(tab.id)}
-                    data-selected={heroTemplateId === tab.id}
-                    className="gl-filter-chip text-xs min-h-[36px] py-1 px-3"
-                  >
-                    {tab.label}
-                  </button>
+                ].filter(tab => activeTemplates.some(t => t.id === tab.id)).map(tab => (
+                  <button type="button" key={tab.id} aria-pressed={heroTemplate.id === tab.id} onClick={() => setHeroTemplateId(tab.id)}>{tab.label}</button>
                 ))}
               </div>
-            </div>
-
-            {heroTemplate && (
-              <InvitationPreviewCard
-                template={heroTemplate}
-                data={heroTemplate.defaultData}
-                slug={heroTemplate.slug}
-                compactMode={true}
-                allowPrimaryButton={false}
-              />
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
-              <span className="text-[var(--gl-text-secondary)]">
-                Ingin melihat tampilan halaman tamu secara utuh?
-              </span>
               <Link
-                href="/rina-adhi?to=Bpk.+Hendra+Wijaya"
-                className="font-medium text-[var(--gl-primary-text)] hover:underline underline-offset-4 py-1"
+                href={`/${heroTemplate.slug}`}
+                aria-label={`Buka contoh ${heroTemplate.name}`}
               >
-                Buka Contoh Undangan Tamu →
+                Buka contoh <span aria-hidden="true">↗</span>
               </Link>
-            </div>
-          </div>
-        </div>
+            </figcaption>
+          </figure>
+        )}
       </section>
 
       {/* Section 2: Template Catalog */}
@@ -299,7 +220,7 @@ export default function HomePage() {
               Katalog Template Undangan
             </h2>
             <p className="text-sm sm:text-base text-[var(--gl-text-secondary)] max-w-[60ch] leading-relaxed">
-              Pilih template sesuai jenis acara Anda. Seluruh data acara tersimpan terpisah dari tampilan, sehingga Anda dapat berganti template kapan saja dari&nbsp;editor.
+              Pilih jenis acara atau cari desain yang Anda sukai. Buka contoh untuk melihat undangan dari sisi tamu.
             </p>
           </div>
 
@@ -322,7 +243,7 @@ export default function HomePage() {
         </div>
 
         {/* Category & Tier Filter Chips */}
-        <div className="gl-card p-4 space-y-3">
+        <div className="catalog-controls gl-card p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -869,7 +790,7 @@ export default function HomePage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[var(--gl-surface)] border border-[var(--gl-border-card)] rounded-xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto p-6 space-y-4"
+            className="studio-dialog bg-[var(--gl-surface)] border border-[var(--gl-border-card)] rounded-xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto p-6 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--gl-border-card)] pb-3">
               <div>

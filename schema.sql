@@ -569,6 +569,7 @@ DECLARE
     v_active_days INT;
     v_expiry TIMESTAMPTZ;
     v_idempotency TEXT;
+    v_is_super_admin BOOLEAN := FALSE;
     v_jwt_role TEXT := current_setting('request.jwt.claim.role', true);
     v_jwt_sub TEXT := current_setting('request.jwt.claim.sub', true);
 BEGIN
@@ -612,7 +613,15 @@ BEGIN
     v_base_cost := get_setting_int('coin_cost_invitation', 5);
     v_surcharge := v_tpl.coin_cost;
 
-    IF v_user.free_quota_used < v_free_quota_max THEN
+    SELECT EXISTS (
+        SELECT 1 FROM admin_users
+        WHERE user_id = v_user.id AND role = 'super_admin' AND is_active = TRUE
+    ) INTO v_is_super_admin;
+
+    IF v_is_super_admin THEN
+        v_total_cost := 0;
+        v_paid_with := 'free_quota';
+    ELSIF v_user.free_quota_used < v_free_quota_max THEN
         IF v_tpl.tier = 'free' THEN
             v_total_cost := 0;
             v_paid_with := 'free_quota';
@@ -645,8 +654,8 @@ BEGIN
         );
     END IF;
 
-    -- Consume free quota if used
-    IF v_paid_with IN ('free_quota', 'free_quota_and_coins') THEN
+    -- Consume free quota if used (Super Admin has unlimited quota)
+    IF NOT v_is_super_admin AND v_paid_with IN ('free_quota', 'free_quota_and_coins') THEN
         UPDATE profiles
         SET free_quota_used = free_quota_used + 1, updated_at = NOW()
         WHERE id = v_user.id;
@@ -690,6 +699,7 @@ DECLARE
     v_base_time TIMESTAMPTZ;
     v_next_expiry TIMESTAMPTZ;
     v_idempotency TEXT;
+    v_is_super_admin BOOLEAN := FALSE;
     v_jwt_role TEXT := current_setting('request.jwt.claim.role', true);
     v_jwt_sub TEXT := current_setting('request.jwt.claim.sub', true);
 BEGIN
