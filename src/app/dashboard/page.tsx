@@ -1,13 +1,64 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInvitme } from "@/context/InvitmeContext";
 import { InvitationStatus } from "@/types/invitme";
 import { UIStateWrapper } from "@/components/UIStateView";
 import { GuestBlastDrawer } from "@/components/GuestBlastDrawer";
+import styles from "./Dashboard.module.css";
 import { TemplateThumbnail } from "@/components/TemplateThumbnail";
+
+function formatDateIndonesian(dateInput?: string | null): string {
+  if (!dateInput) return "Tanggal belum diatur";
+  const normalized = dateInput.length === 10 ? `${dateInput}T00:00:00` : dateInput;
+  const d = new Date(normalized);
+  if (Number.isNaN(d.getTime())) return dateInput;
+  return d.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function splitSlugForDisplay(slug: string): { prefix: string; suffix: string } {
+  const clean = slug.trim();
+  if (clean.length <= 14) {
+    return { prefix: "/", suffix: clean };
+  }
+  const parts = clean.split("-");
+  if (parts.length >= 2) {
+    // Keep the trailing distinguishing tokens (up to ~16 chars, e.g. "-bogor-pagi" or "-surabaya-malam")
+    let suffix = parts[parts.length - 1];
+    let idx = parts.length - 2;
+    while (idx > 0 && suffix.length + parts[idx].length + 1 <= 16) {
+      suffix = `${parts[idx]}-${suffix}`;
+      idx -= 1;
+    }
+    const prefixBody = parts.slice(0, idx + 1).join("-");
+    return {
+      prefix: `/${prefixBody}-`,
+      suffix,
+    };
+  }
+  const splitAt = Math.max(0, clean.length - 12);
+  return {
+    prefix: `/${clean.slice(0, splitAt)}`,
+    suffix: clean.slice(splitAt),
+  };
+}
+
+const STATUS_META: Record<
+  InvitationStatus,
+  { label: string; chipClass: string }
+> = {
+  published: { label: "Terbit", chipClass: "gl-status-chip gl-status-success" },
+  draft: { label: "Draf", chipClass: "gl-status-chip gl-status-warn" },
+  ended: { label: "Selesai", chipClass: "gl-status-chip gl-status-neutral" },
+  archived: { label: "Diarsipkan", chipClass: "gl-status-chip gl-status-neutral" },
+  suspended: { label: "Ditangguhkan", chipClass: "gl-status-chip gl-status-error" },
+};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -38,6 +89,8 @@ export default function DashboardPage() {
   } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmExtendId, setConfirmExtendId] = useState<string | null>(null);
+  const [openShareId, setOpenShareId] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [copiedInvId, setCopiedInvId] = useState<string | null>(null);
   const [selectedInvitationForGuestList, setSelectedInvitationForGuestList] =
     useState<string | null>(null);
@@ -46,26 +99,113 @@ export default function DashboardPage() {
   );
   const [siteOrigin, setSiteOrigin] = useState("https://inviteme.id");
 
-  React.useEffect(() => {
+  const menuTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const menuContainerRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  useEffect(() => {
     setSiteOrigin(window.location.origin);
   }, []);
 
-  const userInvitations = useMemo(() => {
+  // Close open "Opsi lainnya" menu on outside click or Escape, restoring focus to trigger on Escape
+  useEffect(() => {
+    if (!openMenuId) return;
+    const activeId = openMenuId;
+
+    const firstItem = menuContainerRefs.current[activeId]?.querySelector<HTMLButtonElement>(
+      '[role="menuitem"]'
+    );
+    firstItem?.focus();
+
+    const handlePointerDown = (event: MouseEvent) => {
+      const wrap = menuContainerRefs.current[activeId];
+      if (wrap && !wrap.contains(event.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpenMenuId(null);
+        menuTriggerRefs.current[activeId]?.focus();
+        return;
+      }
+
+      const wrap = menuContainerRefs.current[activeId];
+      if (!wrap) return;
+      const items = Array.from(
+        wrap.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+      );
+      if (items.length === 0) return;
+
+      const currentIdx = items.indexOf(
+        document.activeElement as HTMLButtonElement
+      );
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        items[(currentIdx + 1) % items.length]?.focus();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        items[(currentIdx - 1 + items.length) % items.length]?.focus();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        items[0]?.focus();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        items[items.length - 1]?.focus();
+      } else if (event.key === "Tab") {
+        setOpenMenuId(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenuId]);
+
+  const ownInvitations = useMemo(() => {
     if (!currentUser) return [];
+    return invitations.filter((inv) => inv.userId === currentUser.id);
+  }, [currentUser, invitations]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: ownInvitations.length,
+      draft: 0,
+      published: 0,
+      ended: 0,
+      suspended: 0,
+    };
+    for (const inv of ownInvitations) {
+      if (counts[inv.status] !== undefined) {
+        counts[inv.status] += 1;
+      }
+    }
+    return counts;
+  }, [ownInvitations]);
+
+  const userInvitations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return invitations.filter((inv) => {
-      if (inv.userId !== currentUser.id) return false;
+    return ownInvitations.filter((inv) => {
       if (statusFilter !== "all" && inv.status !== statusFilter) return false;
-      if (
-        q &&
-        !inv.title.toLowerCase().includes(q) &&
-        !inv.slug.toLowerCase().includes(q)
-      ) {
-        return false;
+      if (q) {
+        const tplName = (
+          templates.find((t) => t.id === inv.templateId)?.name || ""
+        ).toLowerCase();
+        const venue = (inv.data.venueName || "").toLowerCase();
+        const matches =
+          inv.title.toLowerCase().includes(q) ||
+          inv.slug.toLowerCase().includes(q) ||
+          tplName.includes(q) ||
+          venue.includes(q);
+        if (!matches) return false;
       }
       return true;
     });
-  }, [currentUser, invitations, statusFilter, searchQuery]);
+  }, [ownInvitations, templates, statusFilter, searchQuery]);
 
   if (!currentUser) {
     return (
@@ -86,6 +226,7 @@ export default function DashboardPage() {
   }
 
   const freeQuotaRemaining = getUserFreeQuotaRemaining(currentUser.id);
+  const filtering = statusFilter !== "all" || Boolean(searchQuery.trim());
   const coinBalance = getUserCoinBalance(currentUser.id);
 
   const handleCopyShareLink = (slug: string, invId: string) => {
@@ -111,68 +252,48 @@ export default function DashboardPage() {
     });
   };
 
-  const inspectedInvitation = invitations.find(
-    (i) => i.id === selectedInvitationForGuestList
-  );
-  const inspectedRsvps = rsvps.filter(
-    (r) => r.invitationId === selectedInvitationForGuestList
-  );
-  const inspectedWishes = wishes.filter(
-    (w) => w.invitationId === selectedInvitationForGuestList
-  );
-
   return (
-    <div className="studio-page dashboard-page max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8">
-      {/* Top Account & Action Header */}
-      <div className="studio-heading gl-card p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-[var(--gl-text-secondary)]">
-            Dashboard Undangan
-          </p>
-          <h1 className="font-serif-heading text-2xl sm:text-3xl font-bold text-[var(--gl-text)]">
-            Halo, {currentUser.name}
-          </h1>
-          <p className="text-sm text-[var(--gl-text-secondary)] max-w-xl leading-relaxed">
+    <div
+      data-filtering={filtering}
+      className={`${styles.dashboard} studio-page dashboard-page max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8`}
+    >
+      <header className={styles.overview}>
+        <div className={styles.welcome}>
+          <h1>Halo, {currentUser.name}</h1>
+          <p>
             {currentUser.role === "super_admin"
-              ? "Akun Super Admin memiliki kuota undangan tanpa batas untuk seluruh template gratis maupun premium."
-              : freeQuotaRemaining > 0
-              ? `Anda memiliki sisa ${freeQuotaRemaining} dari ${settings.defaultFreeQuota} kuota undangan gratis. Kuota hanya digunakan saat undangan diterbitkan.`
-              : `Kuota ${settings.defaultFreeQuota} undangan gratis Anda telah digunakan. Undangan berikutnya dapat diterbitkan dengan ${settings.baseInvitationCoinCost} koin untuk template dasar atau tambahan +${settings.premium1CoinSurcharge} koin untuk template premium.`}
+              ? "Anda dapat menerbitkan undangan tanpa batas dengan semua template."
+              : "Kelola draf, bagikan undangan, dan pantau kehadiran tamu dari sini."}
           </p>
+          <Link href="/dashboard/new" className="gl-btn-primary">
+            Buat undangan baru
+          </Link>
         </div>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-6 shrink-0">
-          <div className="studio-balance border-t sm:border-t-0 sm:border-l border-[var(--gl-border-card)] pt-4 sm:pt-0 sm:pl-6 text-xs space-y-1.5 min-w-[180px]">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-[var(--gl-text-secondary)]">
-                Kuota Gratis
-              </span>
-              <strong className="font-mono-code text-sm text-[var(--gl-primary-text)]">
+        <aside className={styles.wallet} aria-label="Kuota dan saldo">
+          <dl>
+            <div>
+              <dt>Kuota gratis</dt>
+              <dd>
                 {currentUser.role === "super_admin"
-                  ? "Unlimited"
+                  ? "Tanpa batas"
                   : `${freeQuotaRemaining} / ${settings.defaultFreeQuota}`}
-              </strong>
+              </dd>
             </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-[var(--gl-text-secondary)]">
-                Saldo Koin
-              </span>
-              <strong className="font-mono-code text-sm text-[var(--gl-text)]">
-                {coinBalance} Koin
-              </strong>
+            <div>
+              <dt>Saldo koin</dt>
+              <dd>
+                {coinBalance} <small>koin</small>
+              </dd>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <Link href="/dashboard/coins" className="gl-btn-ghost text-sm px-3.5">
-              Beli Koin
-            </Link>
-            <Link href="/dashboard/new" className="gl-btn-primary text-sm">
-              Buat Undangan Baru
+          </dl>
+          <div className={styles.walletLinks}>
+            <Link href="/dashboard/coins">Beli koin</Link>
+            <Link href="/dashboard/coins#riwayat-ledger">
+              Riwayat pemakaian <span aria-hidden="true">↗</span>
             </Link>
           </div>
-        </div>
-      </div>
+        </aside>
+      </header>
 
       {feedbackBanner && (
         <div
@@ -187,7 +308,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => setFeedbackBanner(null)}
-            className="underline text-xs cursor-pointer"
+            className="underline text-xs cursor-pointer min-h-[44px] px-2"
           >
             Tutup
           </button>
@@ -195,263 +316,445 @@ export default function DashboardPage() {
       )}
 
       {/* Status Filter & Search Bar */}
-      <div className="studio-filters flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { val: "all", label: "Semua" },
-              { val: "draft", label: "Draf" },
-              { val: "published", label: "Terbit" },
-              { val: "ended", label: "Selesai" },
-              { val: "suspended", label: "Ditangguhkan" },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.val}
-              type="button"
-              aria-pressed={statusFilter === f.val}
-              onClick={() => setStatusFilter(f.val)}
-              data-selected={statusFilter === f.val}
-              className="gl-filter-chip"
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-full sm:w-56">
+      <section aria-labelledby="my-invitations-heading">
+        <div className={styles.library}>
+          <div className={styles.libraryHeading}>
+            <h2 id="my-invitations-heading">Undangan saya</h2>
+            <span className={styles.libraryCount}>
+              {userInvitations.length} undangan
+            </span>
+          </div>
+          <div className={styles.search}>
             <label htmlFor="dashboard-search" className="sr-only">
-              Cari undangan
+              Cari undangan berdasarkan judul, template, atau tautan
             </label>
             <input
               id="dashboard-search"
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari judul atau tautan..."
+              placeholder="Cari judul, template, atau tautan…"
               className="gl-input text-sm"
             />
           </div>
-          <Link
-            href="/dashboard/coins#riwayat-ledger"
-            className="text-xs font-medium text-[var(--gl-primary-text)] hover:underline underline-offset-4 py-1 shrink-0"
+          <div
+            className={styles.filters}
+            role="group"
+            aria-label="Filter status undangan"
           >
-            Riwayat Pemakaian Koin →
-          </Link>
+            {(
+              [
+                { val: "all", label: "Semua" },
+                { val: "draft", label: "Draf" },
+                { val: "published", label: "Terbit" },
+                { val: "ended", label: "Selesai" },
+                { val: "suspended", label: "Ditangguhkan" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.val}
+                type="button"
+                aria-pressed={statusFilter === f.val}
+                onClick={() => setStatusFilter(f.val)}
+                data-selected={statusFilter === f.val}
+                className={styles.filterBtn}
+              >
+                <span>{f.label}</span>
+                <span className={styles.filterCount}>
+                  {statusCounts[f.val] ?? 0}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* Invitations List */}
-      <UIStateWrapper
-        loadingText="Memuat daftar undangan..."
-        emptyTitle={
-          statusFilter === "all"
-            ? "Belum Ada Undangan"
-            : "Tidak Ada Undangan pada Filter Ini"
-        }
-        emptyDescription={
-          statusFilter === "all"
-            ? "Mulai susun draf undangan baru dari pilihan template yang tersedia."
-            : "Belum ada undangan dengan status tersebut. Tampilkan semua undangan untuk melihat daftar lengkap Anda."
-        }
-        emptyActionLabel={
-          statusFilter === "all"
-            ? "Pilih Template Undangan"
-            : "Tampilkan Semua"
-        }
-        onEmptyAction={() =>
-          statusFilter === "all"
-            ? router.push("/dashboard/new")
-            : setStatusFilter("all")
-        }
-        errorTitle="Gagal Memuat Daftar Undangan"
-        errorDescription="Terjadi kendala saat mengambil data undangan. Silakan muat ulang tampilan."
-        isDataEmpty={userInvitations.length === 0}
-      >
-        <div className="space-y-6">
-          {userInvitations.map((inv) => {
-            const tpl =
-              templates.find((t) => t.id === inv.templateId) || templates[0];
-            const invRsvps = rsvps.filter((r) => r.invitationId === inv.id);
-            const invWishes = wishes.filter((w) => w.invitationId === inv.id);
-            const totalPax = invRsvps
-              .filter((r) => r.attendance === "hadir")
-              .reduce((s, r) => s + r.paxCount, 0);
+        {/* Invitations List */}
+        <UIStateWrapper
+          loadingText="Memuat daftar undangan..."
+          emptyTitle={
+            filtering
+              ? "Undangan tidak ditemukan"
+              : "Buat undangan pertama Anda"
+          }
+          emptyDescription={
+            filtering
+              ? "Coba kata kunci lain atau tampilkan kembali semua undangan."
+              : "Pilih desain yang Anda suka, lalu tambahkan nama, tanggal, dan tempat acara."
+          }
+          emptyActionLabel={
+            filtering ? "Hapus filter dan pencarian" : "Jelajahi template"
+          }
+          onEmptyAction={() => {
+            if (filtering) {
+              setStatusFilter("all");
+              setSearchQuery("");
+            } else {
+              router.push("/dashboard/new");
+            }
+          }}
+          errorTitle="Gagal Memuat Daftar Undangan"
+          errorDescription="Terjadi kendala saat mengambil data undangan. Silakan muat ulang tampilan."
+          isDataEmpty={userInvitations.length === 0}
+        >
+          <div className={styles.list}>
+            {userInvitations.map((inv) => {
+              const tpl =
+                templates.find((t) => t.id === inv.templateId) || templates[0];
+              const invRsvps = rsvps.filter((r) => r.invitationId === inv.id);
+              const invWishes = wishes.filter((w) => w.invitationId === inv.id);
+              const totalPax = invRsvps
+                .filter((r) => r.attendance === "hadir")
+                .reduce((s, r) => s + r.paxCount, 0);
 
-            const guestInput = guestNameForShare[inv.id] || "";
-            const shareUrl = `${siteOrigin}/${inv.slug}${
-              guestInput.trim()
-                ? `?to=${encodeURIComponent(guestInput.trim())}`
-                : ""
-            }`;
-            const waText = `Halo ${
-              guestInput.trim() || "Bapak/Ibu/Saudara/i"
-            }, kami mengundang Anda ke acara ${
-              inv.title
-            }. Silakan buka undangan digital kami di: ${shareUrl}`;
+              const statusInfo = STATUS_META[inv.status] || STATUS_META.draft;
+              const slugParts = splitSlugForDisplay(inv.slug);
+              const formattedEventDate = formatDateIndonesian(inv.eventDate);
+              const venueName = inv.data.venueName?.trim();
+              const formattedExpiry = inv.expiresAt
+                ? formatDateIndonesian(inv.expiresAt)
+                : null;
 
-            return (
-              <div key={inv.id} className="invitation-record gl-card p-6 space-y-6">
-                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 border-b border-[var(--gl-border-card)] pb-4">
-                  <div className="invitation-identity">
-                    <TemplateThumbnail template={tpl} />
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {inv.status === "published" && (
-                          <span className="gl-status-chip gl-status-success">
-                            Terbit
-                          </span>
-                        )}
-                        {inv.status === "draft" && (
-                          <span className="gl-status-chip gl-status-warn">
-                            Draf
-                          </span>
-                        )}
-                        {inv.status === "ended" && (
-                          <span className="gl-status-chip gl-status-neutral">
-                            Selesai
-                          </span>
-                        )}
-                        {inv.status === "suspended" && (
-                          <span className="gl-status-chip gl-status-error">
-                            Ditangguhkan
-                          </span>
-                        )}
+              const guestInput = guestNameForShare[inv.id] || "";
+              const shareUrl = `${siteOrigin}/${inv.slug}${
+                guestInput.trim()
+                  ? `?to=${encodeURIComponent(guestInput.trim())}`
+                  : ""
+              }`;
+              const waText = `Halo ${
+                guestInput.trim() || "Bapak/Ibu/Saudara/i"
+              }, kami mengundang Anda ke acara ${
+                inv.title
+              }. Silakan buka undangan digital kami di: ${shareUrl}`;
 
-                        <span className="font-mono-code text-xs text-[var(--gl-text-secondary)]">
-                          /{inv.slug}
-                        </span>
-                        <span className="text-xs text-[var(--gl-text-muted)]">
-                          — {tpl.name}
-                        </span>
+              const isMenuOpen = openMenuId === inv.id;
+              const isShareOpen = openShareId === inv.id;
+              const isGuestListOpen =
+                selectedInvitationForGuestList === inv.id;
+              const menuId = `inv-options-menu-${inv.id}`;
+
+              return (
+                <article
+                  key={inv.id}
+                  data-invitation-id={inv.id}
+                  data-status={inv.status}
+                  className={`invitation-record ${styles.card}`}
+                >
+                  <div className={styles.cardMain}>
+                    {/* 1. Authentic Template Cover + Title + Status + Template/Slug + Date/Venue */}
+                    <div className={styles.identity}>
+                      <div className={styles.coverWrap}>
+                        <TemplateThumbnail template={tpl} />
                       </div>
+                      <div className={styles.meta}>
+                        <div className={styles.titleRow}>
+                          <h3 className={styles.title}>{inv.title}</h3>
+                          <span
+                            className={`${statusInfo.chipClass} ${styles.statusBadge}`}
+                          >
+                            {statusInfo.label}
+                          </span>
+                        </div>
 
-                      <h2 className="font-serif-heading text-xl font-bold text-[var(--gl-text)]">
-                        {inv.title}
-                      </h2>
+                        <div className={styles.distinguishRow}>
+                          <span className={styles.templateName}>
+                            {tpl.name}
+                          </span>
+                          <span className={styles.dotSep} aria-hidden="true">
+                            ·
+                          </span>
+                          <span
+                            className={styles.slugBadge}
+                            title={`/${inv.slug}`}
+                          >
+                            <span className={styles.slugPrefix}>
+                              {slugParts.prefix}
+                            </span>
+                            <span className={styles.slugSuffix}>
+                              {slugParts.suffix}
+                            </span>
+                          </span>
+                        </div>
 
-                      <p className="text-xs text-[var(--gl-text-secondary)]">
-                        Acara: <strong>{inv.eventDate}</strong> di{" "}
-                        {inv.data.venueName}
-                        {inv.expiresAt
-                          ? ` (Aktif hingga ${inv.expiresAt.slice(0, 10)})`
-                          : ""}
-                      </p>
+                        <p className={styles.scheduleRow}>
+                          <span className={styles.scheduleDate}>
+                            {formattedEventDate}
+                          </span>
+                          {venueName ? ` · ${venueName}` : ""}
+                          {inv.status === "published" && formattedExpiry
+                            ? ` · Aktif s.d. ${formattedExpiry}`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* 2. Simplified Card Actions */}
+                    <div className={styles.actions}>
+                      <Link
+                        href={`/editor/${inv.id}`}
+                        className={`gl-btn-secondary ${styles.actionBtn}`}
+                      >
+                        Buka editor
+                      </Link>
+
+                      <Link
+                        href={`/${inv.slug}`}
+                        className={`gl-btn-ghost ${styles.actionBtn}`}
+                      >
+                        {inv.status === "draft"
+                          ? "Pratinjau"
+                          : "Lihat undangan"}
+                      </Link>
+
+                      {inv.status === "published" && (
+                        <button
+                          type="button"
+                          aria-expanded={isShareOpen}
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setOpenShareId(isShareOpen ? null : inv.id);
+                          }}
+                          className={styles.inlineActionBtn}
+                        >
+                          Bagikan
+                        </button>
+                      )}
+
+                      {inv.status === "ended" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setConfirmDeleteId(null);
+                            setConfirmExtendId(
+                              confirmExtendId === inv.id ? null : inv.id
+                            );
+                          }}
+                          className={styles.inlineActionBtn}
+                        >
+                          Perpanjang
+                        </button>
+                      )}
+
+                      {/* Opsi lainnya Menu (Duplikasi, Perpanjang, Hapus) */}
+                      <div
+                        className={styles.menuWrap}
+                        ref={(el) => {
+                          menuContainerRefs.current[inv.id] = el;
+                        }}
+                      >
+                        <button
+                          ref={(el) => {
+                            menuTriggerRefs.current[inv.id] = el;
+                          }}
+                          type="button"
+                          aria-haspopup="menu"
+                          aria-expanded={isMenuOpen}
+                          aria-controls={isMenuOpen ? menuId : undefined}
+                          onClick={() =>
+                            setOpenMenuId(isMenuOpen ? null : inv.id)
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "ArrowDown" && !isMenuOpen) {
+                              e.preventDefault();
+                              setOpenMenuId(inv.id);
+                            }
+                          }}
+                          className={styles.menuTrigger}
+                        >
+                          <span>Opsi lainnya</span>
+                          <span aria-hidden="true">▾</span>
+                        </button>
+
+                        {isMenuOpen && (
+                          <div
+                            id={menuId}
+                            role="menu"
+                            aria-label={`Opsi lainnya untuk ${inv.title}`}
+                            className={styles.menuList}
+                          >
+                            {(inv.status === "published" ||
+                              inv.status === "ended") && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className={styles.menuItem}
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  setConfirmDeleteId(null);
+                                  setConfirmExtendId(
+                                    confirmExtendId === inv.id ? null : inv.id
+                                  );
+                                }}
+                              >
+                                Perpanjang +{settings.extensionMonths} bulan
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className={styles.menuItem}
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                const copy = duplicateInvitation(inv.id);
+                                if (copy) {
+                                  setFeedbackBanner({
+                                    ok: true,
+                                    text: `Undangan "${inv.title}" berhasil diduplikasi sebagai draf baru.`,
+                                  });
+                                }
+                              }}
+                            >
+                              Duplikasi
+                            </button>
+
+                            <hr className={styles.menuDivider} />
+
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className={`${styles.menuItem} ${styles.menuItemDanger}`}
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setConfirmExtendId(null);
+                                setConfirmDeleteId(inv.id);
+                              }}
+                            >
+                              Hapus undangan
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  {/* Card Actions */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Link
-                      href={`/editor/${inv.id}`}
-                      className="gl-btn-secondary text-xs"
-                    >
-                      {inv.status === "draft"
-                        ? "Buka Editor"
-                        : "Edit Undangan"}
-                    </Link>
 
-                    <Link
-                      href={`/${inv.slug}`}
-                      className="gl-btn-ghost text-xs px-3 py-2"
-                    >
-                      Lihat Halaman Tamu
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedInvitationForGuestList(
-                          selectedInvitationForGuestList === inv.id
-                            ? null
-                            : inv.id
-                        )
-                      }
-                      className="gl-btn-ghost text-xs px-3 py-2"
-                    >
-                      Tamu ({invRsvps.length}) &amp; Ucapan ({invWishes.length})
-                    </button>
-
-                    {(inv.status === "published" || inv.status === "ended") && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmDeleteId(null);
-                          setConfirmExtendId(
-                            confirmExtendId === inv.id ? null : inv.id
-                          );
-                        }}
-                        className="gl-btn-ghost text-xs px-3 py-2 text-[var(--gl-primary-text)]"
-                      >
-                        Perpanjang +{settings.extensionMonths} Bulan
-                      </button>
+                  {/* 3. Status-Tailored Footer Row */}
+                  <div className={styles.statusRow}>
+                    {inv.status === "draft" && (
+                      <p className={styles.draftNote}>Belum diterbitkan</p>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const copy = duplicateInvitation(inv.id);
-                        if (copy) {
-                          setFeedbackBanner({
-                            ok: true,
-                            text: `Undangan "${inv.title}" berhasil diduplikasi sebagai draf baru.`,
-                          });
-                        }
-                      }}
-                      className="gl-btn-ghost text-xs px-3 py-2"
-                    >
-                      Duplikasi
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(inv.id)}
-                      className="gl-btn-ghost text-xs px-2.5 py-2 text-[var(--gl-text-secondary)] hover:text-[var(--gl-chip-error-text)]"
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                </div>
-
-                {/* Metrics & Personalized WhatsApp Link Row */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                  <div className="lg:col-span-5 grid grid-cols-3 divide-x divide-[var(--gl-border-card)] text-xs">
-                    <div className="pr-3">
-                      <span className="block text-[var(--gl-text-secondary)]">
-                        Kunjungan
-                      </span>
-                      <strong className="font-mono-code text-base text-[var(--gl-text)]">
-                        {inv.viewsCount}
-                      </strong>
-                    </div>
-                    <div className="px-3">
-                      <span className="block text-[var(--gl-text-secondary)]">
-                        Tamu Hadir
-                      </span>
-                      <strong className="font-mono-code text-base text-[var(--gl-primary-text)]">
-                        {totalPax}
-                      </strong>
-                    </div>
-                    <div className="pl-3">
-                      <span className="block text-[var(--gl-text-secondary)]">
-                        Ucapan
-                      </span>
-                      <strong className="font-mono-code text-base text-[var(--gl-text)]">
-                        {invWishes.length}
-                      </strong>
-                    </div>
-                  </div>
-
-                  {/* Personalized Link Generator */}
-                  <div className="lg:col-span-7 border-t lg:border-t-0 lg:border-l border-[var(--gl-border-card)] pt-4 lg:pt-0 lg:pl-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                    {inv.status === "published" ? (
+                    {inv.status === "published" && (
                       <>
-                        <div className="flex-1 space-y-1">
+                        <p className={styles.statsLine}>
+                          <span className={styles.statItem}>
+                            <strong className={styles.statValue}>
+                              {inv.viewsCount.toLocaleString("id-ID")}
+                            </strong>{" "}
+                            kunjungan
+                          </span>
+                          <span className={styles.dotSep} aria-hidden="true">
+                            ·
+                          </span>
+                          <span className={styles.statItem}>
+                            <strong
+                              className={`${styles.statValue} ${styles.statValueAccent}`}
+                            >
+                              {totalPax.toLocaleString("id-ID")}
+                            </strong>{" "}
+                            tamu hadir
+                          </span>
+                          <span className={styles.dotSep} aria-hidden="true">
+                            ·
+                          </span>
+                          <span className={styles.statItem}>
+                            <strong className={styles.statValue}>
+                              {invWishes.length.toLocaleString("id-ID")}
+                            </strong>{" "}
+                            ucapan
+                          </span>
+                        </p>
+
+                        <div className={styles.statsActions}>
+                          <button
+                            type="button"
+                            aria-expanded={isGuestListOpen}
+                            onClick={() =>
+                              setSelectedInvitationForGuestList(
+                                isGuestListOpen ? null : inv.id
+                              )
+                            }
+                            className={styles.inlineActionBtn}
+                          >
+                            Daftar tamu &amp; ucapan
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    {inv.status === "ended" && (
+                      <>
+                        <p className={styles.statsLine}>
+                          <span>Masa aktif berakhir</span>
+                          <span className={styles.dotSep} aria-hidden="true">
+                            ·
+                          </span>
+                          <span className={styles.statItem}>
+                            <strong className={styles.statValue}>
+                              {inv.viewsCount.toLocaleString("id-ID")}
+                            </strong>{" "}
+                            kunjungan
+                          </span>
+                          <span className={styles.dotSep} aria-hidden="true">
+                            ·
+                          </span>
+                          <span className={styles.statItem}>
+                            <strong className={styles.statValue}>
+                              {totalPax.toLocaleString("id-ID")}
+                            </strong>{" "}
+                            tamu hadir
+                          </span>
+                          <span className={styles.dotSep} aria-hidden="true">
+                            ·
+                          </span>
+                          <span className={styles.statItem}>
+                            <strong className={styles.statValue}>
+                              {invWishes.length.toLocaleString("id-ID")}
+                            </strong>{" "}
+                            ucapan
+                          </span>
+                        </p>
+
+                        <div className={styles.statsActions}>
+                          <button
+                            type="button"
+                            aria-expanded={isGuestListOpen}
+                            onClick={() =>
+                              setSelectedInvitationForGuestList(
+                                isGuestListOpen ? null : inv.id
+                              )
+                            }
+                            className={styles.inlineActionBtn}
+                          >
+                            Daftar tamu &amp; ucapan
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    {inv.status === "suspended" && (
+                      <p className={styles.suspendedNote}>
+                        Undangan ditangguhkan sementara. Tautan tamu tidak aktif sampai peninjauan selesai.
+                      </p>
+                    )}
+
+                    {inv.status === "archived" && (
+                      <p className={styles.draftNote}>
+                        Undangan telah diarsipkan.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Share Panel (Published Invitations) */}
+                  {inv.status === "published" && isShareOpen && (
+                    <div className={styles.panel}>
+                      <div className={styles.shareRow}>
+                        <div className={styles.shareInputWrap}>
                           <label
                             htmlFor={`guest-to-${inv.id}`}
-                            className="block text-xs font-medium text-[var(--gl-text-secondary)]"
+                            className="block text-xs font-semibold text-[var(--gl-text)]"
                           >
-                            Tautan Nama Tamu (Kepada Yth.)
+                            Tautan nama tamu (Kepada Yth.)
                           </label>
                           <input
                             id={`guest-to-${inv.id}`}
@@ -464,222 +767,211 @@ export default function DashboardPage() {
                               }))
                             }
                             placeholder="Ketik nama tamu, misal: Bpk. Hendra & Keluarga"
-                            className="gl-input text-xs py-1.5 min-h-[40px]"
+                            className="gl-input text-sm"
                           />
-                          <p className="font-mono-code text-[11px] text-[var(--gl-text-muted)] truncate">
+                          <p className={styles.sharePreviewUrl}>
                             /{inv.slug}
                             {guestInput.trim()
                               ? `?to=${encodeURIComponent(guestInput.trim())}`
                               : ""}
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 sm:pt-1">
+
+                        <div className={styles.shareButtons}>
                           <button
                             type="button"
-                            onClick={() => handleCopyShareLink(inv.slug, inv.id)}
-                            className="gl-btn-ghost text-xs px-3 py-2 border border-[var(--gl-border-card)]"
+                            onClick={() =>
+                              handleCopyShareLink(inv.slug, inv.id)
+                            }
+                            className={styles.inlineActionBtn}
                           >
                             {copiedInvId === inv.id
-                              ? "Tautan Disalin"
-                              : "Salin Tautan"}
+                              ? "Tautan disalin"
+                              : "Salin tautan"}
                           </button>
                           <a
-                            href={`https://wa.me/?text=${encodeURIComponent(waText)}`}
+                            href={`https://wa.me/?text=${encodeURIComponent(
+                              waText
+                            )}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="gl-btn-ghost text-xs px-3 py-2 border border-[var(--gl-border-card)] text-[var(--gl-primary-text)]"
+                            className={styles.inlineActionBtn}
                           >
                             Kirim WhatsApp
                           </a>
                           <button
                             type="button"
                             onClick={() => setBlastInvitationId(inv.id)}
-                            className="gl-btn-secondary text-xs px-3 py-2"
+                            className={styles.inlineActionBtn}
                           >
-                            Kirim Massal WA
+                            Kirim massal WA
                           </button>
                         </div>
-                      </>
-                    ) : (
-                      <div className="flex-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--gl-text-secondary)]">
-                        <span>
-                          {inv.status === "draft"
-                            ? "Undangan masih berupa draf. Terbitkan di editor untuk mengaktifkan tautan tamu dan kirim via WhatsApp."
-                            : "Tautan tamu tidak aktif pada status undangan saat ini."}
-                        </span>
-                        {inv.status === "draft" && (
-                          <Link
-                            href={`/editor/${inv.id}`}
-                            className="font-semibold text-[var(--gl-primary-text)] hover:underline underline-offset-4"
-                          >
-                            Lanjutkan di Editor →
-                          </Link>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Extend Active Period Confirmation Dialog */}
-                {confirmExtendId === inv.id && (
-                  <div
-                    role="alertdialog"
-                    aria-labelledby={`ext-title-${inv.id}`}
-                    className="pt-4 border-t border-[var(--gl-border-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1 text-xs">
-                      <strong
-                        id={`ext-title-${inv.id}`}
-                        className="block text-sm text-[var(--gl-text)]"
-                      >
-                        Perpanjang Masa Aktif &quot;{inv.title}&quot; (+{settings.extensionMonths} Bulan)?
-                      </strong>
-                      <p className="text-[var(--gl-text-secondary)]">
-                        Tindakan ini akan memotong{" "}
-                        <strong className="font-mono-code text-[var(--gl-primary-text)]">
-                          {settings.extensionCoinCost} koin
-                        </strong>{" "}
-                        dari saldo koin Anda ({coinBalance} koin tersedia).
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmExtendId(null)}
-                        className="gl-btn-ghost text-xs"
-                      >
-                        Batal
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const res = extendInvitation(inv.id);
-                          setConfirmExtendId(null);
-                          setFeedbackBanner({ ok: res.ok, text: res.message });
-                        }}
-                        className="gl-btn-secondary text-xs"
-                      >
-                        Ya, Perpanjang ({settings.extensionCoinCost} Koin)
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Expandable RSVP & Wishes Inspector */}
-                {selectedInvitationForGuestList === inv.id &&
-                  inspectedInvitation && (
-                    <div className="pt-4 border-t border-[var(--gl-border-card)] grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <h3 className="font-serif-heading text-sm font-bold">
-                          Konfirmasi Kehadiran ({inspectedRsvps.length})
-                        </h3>
-                        {inspectedRsvps.length === 0 ? (
-                          <p className="text-xs text-[var(--gl-text-muted)]">
-                            Belum ada tamu yang mengisi konfirmasi kehadiran.
-                          </p>
-                        ) : (
-                          <ul className="divide-y divide-[var(--gl-border-card)] text-xs">
-                            {inspectedRsvps.map((r) => (
-                              <li
-                                key={r.id}
-                                className="flex items-center justify-between py-2"
-                              >
-                                <span>{r.guestName}</span>
-                                <span className="font-medium text-[var(--gl-text-secondary)]">
-                                  {r.attendance === "hadir"
-                                    ? `Hadir (${r.paxCount} org)`
-                                    : r.attendance === "tidak_hadir"
-                                    ? "Berhalangan"
-                                    : "Masih Ragu"}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <h3 className="font-serif-heading text-sm font-bold">
-                          Ucapan Tamu ({inspectedWishes.length})
-                        </h3>
-                        {inspectedWishes.length === 0 ? (
-                          <p className="text-xs text-[var(--gl-text-muted)]">
-                            Belum ada ucapan dari tamu undangan.
-                          </p>
-                        ) : (
-                          <ul className="divide-y divide-[var(--gl-border-card)] text-xs">
-                            {inspectedWishes.map((w) => (
-                              <li key={w.id} className="py-2 space-y-0.5">
-                                <strong className="block">{w.guestName}</strong>
-                                <span className="text-[var(--gl-text-secondary)]">
-                                  {w.message}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
                       </div>
                     </div>
                   )}
 
-                {/* Delete Confirmation Dialog */}
-                {confirmDeleteId === inv.id && (
-                  <div
-                    role="alertdialog"
-                    aria-labelledby={`del-title-${inv.id}`}
-                    className="pt-4 border-t border-[var(--gl-chip-error-border)] text-[var(--gl-chip-error-text)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1 text-xs">
-                      <strong
-                        id={`del-title-${inv.id}`}
-                        className="block text-sm"
-                      >
-                        Hapus Undangan &quot;{inv.title}&quot;?
-                      </strong>
-                      <p>
-                        Menghapus undangan yang sudah diterbitkan tidak mengembalikan kuota gratis maupun koin yang telah digunakan.
-                      </p>
+                  {/* Extend Active Period Confirmation Dialog */}
+                  {confirmExtendId === inv.id && (
+                    <div
+                      role="alertdialog"
+                      aria-labelledby={`ext-title-${inv.id}`}
+                      className={styles.confirmBox}
+                    >
+                      <div className={styles.confirmText}>
+                        <strong id={`ext-title-${inv.id}`}>
+                          Perpanjang masa aktif &quot;{inv.title}&quot; (+
+                          {settings.extensionMonths} bulan)?
+                        </strong>
+                        <p>
+                          Tindakan ini akan memotong{" "}
+                          <strong className="font-mono-code text-[var(--gl-primary-text)]">
+                            {currentUser.role === "super_admin"
+                              ? "0 koin"
+                              : `${settings.extensionCoinCost} koin`}
+                          </strong>{" "}
+                          dari saldo Anda ({coinBalance} koin tersedia).
+                        </p>
+                      </div>
+                      <div className={styles.confirmActions}>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmExtendId(null)}
+                          className={`gl-btn-ghost ${styles.actionBtn}`}
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = extendInvitation(inv.id);
+                            setConfirmExtendId(null);
+                            setFeedbackBanner({
+                              ok: res.ok,
+                              text: res.message,
+                            });
+                          }}
+                          className={`gl-btn-secondary ${styles.actionBtn}`}
+                        >
+                          Ya, perpanjang
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="gl-btn-ghost text-xs"
-                      >
-                        Batal
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const res = deleteInvitation(inv.id);
-                          setConfirmDeleteId(null);
-                          setFeedbackBanner({ ok: res.ok, text: res.message });
-                        }}
-                        className="gl-btn-destructive text-xs"
-                      >
-                        Ya, Hapus
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </UIStateWrapper>
+                  )}
 
-      {blastInvitationId && (() => {
-        const target = invitations.find((i) => i.id === blastInvitationId);
-        if (!target) return null;
-        return (
-          <GuestBlastDrawer
-            invitationId={target.id}
-            invitationTitle={target.title}
-            invitationSlug={target.slug}
-            onClose={() => setBlastInvitationId(null)}
-          />
-        );
-      })()}
+                  {/* Expandable RSVP & Wishes Inspector (accessible even when 0 data) */}
+                  {isGuestListOpen && (
+                    <div className={styles.panel}>
+                      <div className={styles.inspectorGrid}>
+                        <div className={styles.inspectorBox}>
+                          <h4>Konfirmasi kehadiran ({invRsvps.length})</h4>
+                          {invRsvps.length === 0 ? (
+                            <p className={styles.inspectorEmpty}>
+                              Belum ada tamu yang mengisi konfirmasi kehadiran.
+                            </p>
+                          ) : (
+                            <ul className={styles.inspectorList}>
+                              {invRsvps.map((r) => (
+                                <li key={r.id} className={styles.rsvpRow}>
+                                  <span>{r.guestName}</span>
+                                  <span className="font-medium text-[var(--gl-text-secondary)]">
+                                    {r.attendance === "hadir"
+                                      ? `Hadir (${r.paxCount} org)`
+                                      : r.attendance === "tidak_hadir"
+                                      ? "Berhalangan"
+                                      : "Masih ragu"}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+
+                        <div className={styles.inspectorBox}>
+                          <h4>Ucapan tamu ({invWishes.length})</h4>
+                          {invWishes.length === 0 ? (
+                            <p className={styles.inspectorEmpty}>
+                              Belum ada ucapan dari tamu undangan.
+                            </p>
+                          ) : (
+                            <ul className={styles.inspectorList}>
+                              {invWishes.map((w) => (
+                                <li key={w.id}>
+                                  <strong className="block">
+                                    {w.guestName}
+                                  </strong>
+                                  <span className="text-[var(--gl-text-secondary)]">
+                                    {w.message}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Delete Confirmation Dialog */}
+                  {confirmDeleteId === inv.id && (
+                    <div
+                      role="alertdialog"
+                      aria-labelledby={`del-title-${inv.id}`}
+                      className={`${styles.confirmBox} ${styles.confirmBoxDanger}`}
+                    >
+                      <div className={styles.confirmText}>
+                        <strong id={`del-title-${inv.id}`}>
+                          Hapus undangan &quot;{inv.title}&quot;?
+                        </strong>
+                        <p>
+                          Menghapus undangan yang sudah diterbitkan tidak mengembalikan kuota gratis maupun koin yang telah digunakan.
+                        </p>
+                      </div>
+                      <div className={styles.confirmActions}>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className={`gl-btn-ghost ${styles.actionBtn}`}
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = deleteInvitation(inv.id);
+                            setConfirmDeleteId(null);
+                            setFeedbackBanner({
+                              ok: res.ok,
+                              text: res.message,
+                            });
+                          }}
+                          className={`gl-btn-destructive ${styles.actionBtn}`}
+                        >
+                          Ya, hapus
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </UIStateWrapper>
+      </section>
+
+      {blastInvitationId &&
+        (() => {
+          const target = invitations.find((i) => i.id === blastInvitationId);
+          if (!target) return null;
+          return (
+            <GuestBlastDrawer
+              invitationId={target.id}
+              invitationTitle={target.title}
+              invitationSlug={target.slug}
+              onClose={() => setBlastInvitationId(null)}
+            />
+          );
+        })()}
     </div>
   );
 }
