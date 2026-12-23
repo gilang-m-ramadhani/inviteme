@@ -1,0 +1,131 @@
+﻿.cover {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; align-content: center; justify-items: center;
+  min-height: clamp(27rem, 95cqi, 43rem); padding: clamp(4.25rem, 12cqi, 5.2rem) clamp(1rem, 6cqi, 3rem) clamp(1.6rem, 6cqi, 3rem);
+  background: var(--iv-hero); color: var(--iv-hero-ink); font-family: var(--iv-body); text-align: center;
+}
+.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: -1; pointer-events: none; }
+.composition { width: 100%; display: grid; align-items: center; justify-items: center; min-width: 0; gap: 1rem; }
+.identity, .letter, .poster, .postcard, .program, .ticket, .plaque, .oval { min-width: 0; max-width: 100%; }
+.cover .names { color: inherit; font: 400 clamp(1.85rem, 8.2cqi, 4.6rem)/1.06 var(--iv-heading); overflow-wrap: break-word; word-break: normal; text-wrap: balance; }
+.names span, .names i { display: block; }
+.names i { font-size: .47em; line-height: 1.35; }
+.cover .eventType, .date, .stub > span { display: block; font-size: clamp(.68rem, 2.3cqi, .83rem); letter-spacing: .1em; line-height: 1.5; }
+.cover .eventType { margin-bottom: .9rem; text-transform: uppercase; }
+.cover .subtitle { margin-top: .85rem; font-size: .94rem; line-height: 1.4; overflow-wrap: anywhere; }
+.letter, .poster, .postcard, .program, .ticket, .plaque, .oval { display: grid; justify-items: center; gap: 1.25rem; }
+.divider { width: min(7rem, 60%); height: 2.4rem; object-fit: contain; }
+.cover .photo { width: clamp(5.7rem, 23cqi, 10rem); aspect-ratio: 4/5; overflow: hidden; }
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+.recipient {
+  width: min(100%, 29rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin-top: clamp(1.4rem, 5cqi, 2.6rem); padding: .8rem 1rem; text-align: left;
+  background: var(--iv-hero); border: 1px solid color-mix(in srgb, var(--iv-hero-ink) 38%, transparent);
+}
+.recipient > div { min-width: 0; }
+.recipient p { font-size: .74rem; }
+.recipient strong { display: block; font: 500 1.12rem/1.2 var(--iv-heading); overflow-wrap: anywhere; }
+.recipient button { flex: none; min-height: 44px; padding: .55rem .9rem; cursor: pointer; background: var(--iv-hero-ink); color: var(--iv-hero); font: 650 .8rem var(--iv-body); }
+.recipient button span { margin-left: .35rem; }
+.cover[data-closing="true"] { opacity: 0; transition: opacity .2s; }
+
+/* A botanical plate beside the names on cream paper. */
+.cover[data-kit="garden"] .composition { grid-template-columns: .75fr 1.25fr; gap: 0; background: #f6f5e9; border: 1px solid #a6b39a; }
+.leafPanel { align-self: stretch; width: 100%; overflow: hidden; position: relative; min-height: 12rem; }
+.leafPanel .botanical, .leafPanel .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover[data-kit="garden"] .letter { padding: 1.8rem .65rem; }
+.cover[data-kit="garden"] .names { font-size: clamp(1.95rem, 6.5cqi, 3.8rem); }
+.cover[data-kit="garden"] .recipient { border-radius: 0 0 1.1rem 1.1rem; }
+
+/* A ceremonial panel with a horizontal woven border. */
+.cover[data-kit="nusantara"] .composition { width: 90%; border: 4px double var(--iv-accent); gap: 0; background: var(--iv-hero); }
+.weave { height: 2.5rem; width: 100%; background: var(--iv-accent) url("/wedding/nusantara/pattern.svg") center / 7rem; }
+.cover[data-kit="nusantara"] .letter { padding: 1.5rem .8rem; }
+.cover[data-kit="nusantara"] .date { border-bottom: 1px solid var(--iv-accent); padding-bottom: .5rem; }
+.cover[data-kit="nusantara"] .recipient button, .cover[data-kit="emerald"] .recipient button { background: var(--iv-accent); color: var(--iv-hero); }
+
+/* An editorial calendar leaf. */
+.cover[data-kit="ivory"] { text-align: left; }
+.cover[data-kit="ivory"] .composition { align-content: center; justify-items: start; width: 90%; }
+.calendar { display: flex; align-items: baseline; flex-wrap: wrap; gap: .75rem; width: 100%; border-block: 1px solid currentColor; }
+.calendar strong { font: 400 clamp(3rem, 12cqi, 6rem)/1.1 var(--iv-heading); }
+.calendar span { text-transform: uppercase; letter-spacing: .16em; font-size: .75rem; }
+.cover[data-kit="ivory"] .letter, .program { justify-items: start; }
+.cover[data-kit="ivory"] .names span { padding-left: .45em; }
+
+/* A scalloped birthday poster under paper bunting. */
+.cover[data-kit="boho"] .composition { gap: 0; }
+.bunting { width: 95%; height: 2rem; background: repeating-linear-gradient(90deg,#a6533c 0 2rem,#f7dba4 2rem 4rem,#7b947b 4rem 6rem); mask: conic-gradient(from -45deg at 50% 100%,#000 90deg,transparent 0) center / 2rem 100% repeat-x; transform: rotate(-3deg); z-index: 1; }
+.poster { background: #fff0d9; color: #512d23; width: 90%; border-radius: 48% 48% .8rem .8rem / 16% 16% .8rem .8rem; padding: 2.7rem 1.25rem 1.6rem; border-bottom: .45rem solid #ba7054; }
+.cover[data-kit="boho"] .names { font-size: clamp(2.1rem, 7.5cqi, 4rem); }
+.cover[data-kit="boho"] .photo { border-radius: 50%; aspect-ratio: 1; }
+.cover[data-kit="boho"] .recipient, .cover[data-kit="boho"] button { border-radius: 1.1rem; }
+
+/* A seascape postcard, with a curved horizon above the message. */
+.cover[data-kit="ocean"] .composition { width: 92%; gap: 0; background: #f8f7ed; border: .45rem solid #fffaf0; color: #224e63; }
+.tide { display: grid; place-items: center; width: 100%; min-height: 6rem; background: #c2dadd url("/wedding/ocean/hero-art.svg") center 75% / cover; border-radius: 0 0 52% 10% / 0 0 22% 10%; }
+.postcard { padding: 1.5rem 1rem; }
+.cover[data-kit="ocean"] .photo { border-radius: 50%; aspect-ratio: 1; margin: .8rem; }
+.cover[data-kit="ocean"] .date { border-top: 1px dashed #64828a; padding-top: .75rem; }
+
+/* A monochrome commencement programme with a contrasting date strip. */
+.cover[data-kit="mono"] .composition { justify-items: stretch; text-align: left; width: 92%; gap: 0; }
+.programDate { background: #f1efe9; color: #18191b; padding: .75rem 1rem; }
+.program { border-inline-start: .55rem solid #e4e1d9; background: #191a1e; padding: 2rem 1.2rem; }
+.cover[data-kit="mono"] .names { font-size: clamp(2.6rem, 9.5cqi, 5.2rem); letter-spacing: -.045em; }
+.cover[data-kit="mono"] .photo { filter: grayscale(1); }
+.cover[data-kit="mono"] .recipient { border-width: 0 0 1px; }
+
+/* A reunion ticket with a perforated date and venue stub. */
+.cover[data-kit="sakura"] .composition { display: block; border: 1px solid #9a8066; width: 94%; background: #f8f3e5; color: #36382f; text-align: left; }
+.ticket { padding: 1.7rem; justify-items: start; border-left: .55rem solid #a24f3c; }
+.cover[data-kit="sakura"] .names { font-size: clamp(2rem, 7cqi, 3.9rem); }
+.stub { padding: .9rem 1.25rem; border-top: 2px dashed #a3896c; background: #eadfcb; }
+.stub > span { margin-top: .3rem; letter-spacing: normal; }
+
+/* A double-ruled royal plaque and an overlapping monogram seal. */
+.cover[data-kit="emerald"] .composition { gap: 0; }
+.seal { z-index: 1; margin-bottom: -1.65rem; min-width: 3.5rem; height: 3.5rem; padding: .4rem; display: grid; place-items: center; border-radius: 50%; background: var(--iv-accent); color: var(--iv-hero); outline: 1px solid var(--iv-hero); outline-offset: -5px; font: 500 1.1rem var(--iv-heading); }
+.plaque { width: 90%; padding: 3rem 1rem 1.7rem; background: var(--iv-hero); border: 4px double var(--iv-accent); border-radius: 5rem 5rem .2rem .2rem; }
+.cover[data-kit="emerald"] .names { font-size: clamp(2.1rem, 7.1cqi, 4rem); }
+
+/* An oval floral dedication. */
+.oval { width: 89%; padding: 2.4rem 1.6rem; border: 1px solid #b58189; outline: 1px solid #bb9499; outline-offset: .35rem; border-radius: 50% / 22%; background: #fbede9; }
+.cover[data-kit="fleur"] .names { font-style: italic; font-size: clamp(2rem, 7.3cqi, 4rem); }
+.cover[data-kit="fleur"] .photo { border-radius: 50%; }
+.cover[data-kit="fleur"] .recipient { border-radius: 2rem; padding-inline: 1.3rem; }
+.cover[data-kit="fleur"] button { border-radius: 2rem; }
+
+/* A moon and tilted orbital path above the names. */
+.orbit { display: grid; place-items: center; position: relative; width: min(75%, 17rem); min-height: 5.5rem; }
+.orbit::after { content: ""; position: absolute; inset: 22% 0; border: 1px solid var(--iv-accent); border-radius: 50%; transform: rotate(-14deg); pointer-events: none; }
+.moon { width: 3.7rem; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 27% 26%,#fff5c9,#b59864 72%,#584d3b); }
+.cover[data-kit="celestial"] .photo { border-radius: 50%; aspect-ratio: 1; }
+.cover[data-kit="celestial"] .date { letter-spacing: .16em; }
+.cover[data-kit="celestial"] .recipient { background: transparent; border-width: 1px 0 0; }
+
+.cover[data-compact="true"] { min-height: 0; padding-block: 2rem; }
+@container invite (min-width: 540px) {
+  .cover[data-kit="sakura"] .composition { display: grid; grid-template-columns: 2fr 1fr; align-items: stretch; }
+  .stub { display: grid; align-content: center; border-top: 0; border-left: 2px dashed #a3896c; }
+  .cover[data-kit="mono"] .composition { grid-template-columns: 3.4rem 1fr; }
+  .programDate { writing-mode: vertical-rl; text-align: center; }
+}
+@container invite (max-width: 400px) {
+  .cover[data-kit="garden"] .composition { grid-template-columns: minmax(0,1fr); }
+  .leafPanel { min-height: 5rem; }
+  .leafPanel:has(.photo) { min-height: 9rem; }
+  .leafPanel .photo img { object-position: center 35%; }
+  .cover[data-kit="garden"] .letter { padding: .9rem; gap: .65rem; }
+  .cover[data-kit="garden"] .divider { display: none; }
+  .recipient { flex-wrap: wrap; gap: .65rem; }
+}
+@container invite (max-width: 360px) {
+  .cover[data-kit] .names { font-size: clamp(1.65rem, 7.6cqi, 2.2rem); }
+  .cover[data-kit="mono"] .names { font-size: clamp(1.75rem, 8cqi, 2.35rem); }
+  .cover[data-kit="ivory"] .names span { padding-left: .15em; }
+  .cover[data-kit="emerald"] .names { font-size: clamp(1.6rem, 7.2cqi, 2.15rem); }
+  .cover[data-kit="fleur"] .oval { width: 93%; padding: 2rem 1.05rem; }
+  .cover[data-kit="fleur"] .names { font-size: clamp(1.6rem, 7.2cqi, 2.15rem); }
+}
+@media (prefers-reduced-motion: reduce) { .cover[data-closing="true"] { transition: none; } }

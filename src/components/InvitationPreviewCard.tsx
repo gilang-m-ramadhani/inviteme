@@ -259,9 +259,11 @@ export function InvitationPreviewCard({
  const tone=useRef<AudioContext|null>(null);
  const openerTimer=useRef<number|null>(null);
  const rootRef=useRef<HTMLElement|null>(null);
+ const sectionNavRef=useRef<HTMLElement|null>(null);
  const [activeGalleryIdx,setActiveGalleryIdx]=useState(0);
  const [isCarouselPlaying,setIsCarouselPlaying]=useState(true);
  const [isCarouselHovered,setIsCarouselHovered]=useState(false);
+ const [isCarouselFocused,setIsCarouselFocused]=useState(false);
  const [rsvpName,setRsvpName]=useState(guestRecipient||"");
  const [rsvpAttendance,setRsvpAttendance]=useState<"hadir"|"tidak_hadir"|"masih_ragu">("hadir");
  const [rsvpPax,setRsvpPax]=useState(2);
@@ -278,7 +280,7 @@ export function InvitationPreviewCard({
  const selectedTrack=ROYALTY_FREE_TRACKS.find(t=>t.id===data.musicTrackId)||ROYALTY_FREE_TRACKS[0];
  useEffect(()=>{setCoverOpened(!forceCoverGate&&!guestRecipient);setCoverClosing(false);if(openerTimer.current!==null){window.clearTimeout(openerTimer.current);openerTimer.current=null;}},[forceCoverGate,slug,guestRecipient]);
  useEffect(()=>{if(guestRecipient){setRsvpName(prev=>prev||guestRecipient);setWishName(prev=>prev||guestRecipient);}},[guestRecipient]);
- useEffect(()=>{if(compactMode||!data.enableGallery||galleryCount<2||!isCarouselPlaying||isCarouselHovered||!coverOpened||status==="suspended"||status==="archived"||status==="ended"||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;const timer=window.setInterval(()=>{if(!document.hidden)setActiveGalleryIdx(p=>(p+1)%galleryCount);},4500);return()=>window.clearInterval(timer);},[compactMode,data.enableGallery,galleryCount,isCarouselPlaying,isCarouselHovered,coverOpened,status]);
+ useEffect(()=>{if(compactMode||!data.enableGallery||galleryCount<2||!isCarouselPlaying||isCarouselHovered||isCarouselFocused||!coverOpened||status==="suspended"||status==="archived"||status==="ended"||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;const timer=window.setInterval(()=>{if(!document.hidden)setActiveGalleryIdx(p=>(p+1)%galleryCount);},4500);return()=>window.clearInterval(timer);},[compactMode,data.enableGallery,galleryCount,isCarouselPlaying,isCarouselHovered,isCarouselFocused,coverOpened,status]);
  useEffect(()=>()=>{if(openerTimer.current!==null)window.clearTimeout(openerTimer.current);if(tone.current&&tone.current.state!=="closed")tone.current.close().catch(()=>{});},[]);
  // Existing project currently uses a Web Audio preview tone, not an audio URL. Preserve that functionality.
  function handleToggleAudio() {
@@ -297,7 +299,11 @@ export function InvitationPreviewCard({
   if(coverClosing)return;
   setCoverClosing(true);
   if(selectedTrack&&selectedTrack.id!=="track-none"&&!audioPlaying)handleToggleAudio();
-  openerTimer.current=window.setTimeout(()=>{setCoverOpened(true);setCoverClosing(false);openerTimer.current=null;requestAnimationFrame(()=>rootRef.current?.focus({preventScroll:true}));},window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:220);
+  openerTimer.current=window.setTimeout(()=>{setCoverOpened(true);setCoverClosing(false);openerTimer.current=null;requestAnimationFrame(() => {
+    const destination = sectionNavRef.current || rootRef.current;
+    destination?.focus({preventScroll: true});
+    sectionNavRef.current?.scrollIntoView({block: "start"});
+  });},window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:220);
  }
  function handleRsvpSubmit(e:React.FormEvent){e.preventDefault();if(!onSubmitRsvp){setRsvpFeedback("Mode pratinjau. Konfirmasi belum dikirim.");return;}try{const res=onSubmitRsvp(rsvpName,rsvpAttendance,rsvpPax);setRsvpFeedback(res.message);if(res.ok&&!guestRecipient)setRsvpName("");}catch{setRsvpFeedback("Konfirmasi gagal dikirim. Silakan coba lagi.");}}
  function handleWishSubmit(e:React.FormEvent){e.preventDefault();if(!onSubmitWish){setWishFeedback("Mode pratinjau. Ucapan belum dikirim.");return;}try{const res=onSubmitWish(wishName,wishMessage);setWishFeedback(res.message);if(res.ok){if(!guestRecipient)setWishName("");setWishMessage("");}}catch{setWishFeedback("Ucapan gagal dikirim. Silakan coba lagi.");}}
@@ -349,6 +355,14 @@ export function InvitationPreviewCard({
    </div>
    <TemplateHeroLayouts template={template} data={data} theme={activeTheme} formattedDate={formattedDate} compactMode={compactMode} coverGate={showCoverGate} guestRecipient={guestRecipient} closing={coverClosing} onOpen={openCover}/>
    {!showCoverGate&&<>
+     {!compactMode && (
+       <nav ref={sectionNavRef} tabIndex={-1} aria-label="Bagian undangan" className={css.sectionNav}>
+         <a href={`#${id}acara`}>Acara</a>
+         {data.enableGallery && galleryItem && <a href={`#${id}galeri`}>Galeri</a>}
+         {data.enableRsvp && <a href={`#${id}kehadiran`}>Kehadiran</a>}
+         {data.enableWishes && <a href={`#${id}ucapan`}>Ucapan</a>}
+       </nav>
+     )}
      <section className={`${css.section} ${css.intro}`}>
        <img src={invitationArt(activeTheme,"divider.svg")} alt="" aria-hidden="true" className={css.introDivider}/>
        {data.greetingText&&<p className={css.greeting}>{data.greetingText}</p>}
@@ -357,26 +371,39 @@ export function InvitationPreviewCard({
          {data.hostSecondary&&<><span className={css.coupleAmp} aria-hidden="true">&amp;</span><div><h3>{data.hostSecondary}</h3>{data.hostParentsSecondary&&<p>{data.hostParentsSecondary}</p>}</div></>}
        </div>}
      </section>
-     <section className={`${css.section} ${css.dateSection}`}>
+     <section id={id + "acara"} className={`${css.section} ${css.dateSection}`}>
        <SectionHeading theme={activeTheme} kicker={template.categorySlug==="wedding"?"SAVE THE DATE":undefined} title="Waktu & Lokasi"/>
-       <p className={css.eventDate}>{formattedDate}</p><p>{data.eventTime}</p>
-       {!compactMode&&<Countdown date={data.eventDate} time={data.eventTime}/>}
-       <div className={css.venue}><h3>{data.venueName}</h3><p>{data.venueAddress}</p></div>
-       {!compactMode&&<div className={css.linkRow}><a href={googleCalendarUrl} target="_blank" rel="noopener noreferrer" className={css.outlineButton}>Simpan Kalender</a><a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className={css.solidButton}>Buka Peta ↗</a></div>}
+       <div className={css.eventCard}>
+         <div className={css.eventWhen}>
+           <p className={css.eventDate}>{formattedDate}</p>
+           <p>{data.eventTime}</p>
+         </div>
+         <div className={css.venue}>
+           <h3>{data.venueName}</h3>
+           <p>{data.venueAddress}</p>
+         </div>
+       </div>
+       {!compactMode && <>
+         <Countdown date={data.eventDate} time={data.eventTime} />
+         <div className={css.linkRow}>
+           <a href={googleCalendarUrl} target="_blank" rel="noopener noreferrer" className={css.outlineButton}>Simpan Kalender</a>
+           <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className={css.solidButton}>Buka Peta ↗</a>
+         </div>
+       </>}
      </section>
      {!compactMode&&data.schedules?.length>0&&<section className={`${css.section} ${css.scheduleSection}`}><SectionHeading theme={activeTheme} title="Susunan Acara"/>
        <div className={css.scheduleList}>{data.schedules.map(s=><div className={css.schedule} key={s.id}><div className={css.scheduleTime}>{s.timeRange}</div><div><h3>{s.title}</h3><p>{s.venue}</p><p className={css.small}>{s.address}</p></div></div>)}</div>
      </section>}
      {!compactMode&&data.enableStory&&data.storyNote&&<section className={`${css.section} ${css.story}`}><SectionHeading theme={activeTheme} title={template.categorySlug==="wedding"?"Kisah Kami":"Catatan & Doa"}/><blockquote>{data.storyNote}</blockquote></section>}
-     {!compactMode&&data.enableGallery&&galleryItem&&<section className={`${css.section} ${css.gallerySection}`} aria-label="Galeri Foto Acara" onMouseEnter={()=>setIsCarouselHovered(true)} onMouseLeave={()=>setIsCarouselHovered(false)} onFocusCapture={()=>setIsCarouselHovered(true)} onBlurCapture={()=>setIsCarouselHovered(false)} onKeyDown={e=>{if(e.key==="ArrowLeft"){e.preventDefault();galleryMove(-1);}else if(e.key==="ArrowRight"){e.preventDefault();galleryMove(1);}}}>
+     {!compactMode&&data.enableGallery&&galleryItem&&<section id={id + "galeri"} className={`${css.section} ${css.gallerySection}`} aria-label="Galeri Foto Acara" onMouseEnter={()=>setIsCarouselHovered(true)} onMouseLeave={()=>setIsCarouselHovered(false)} onFocusCapture={()=>setIsCarouselFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setIsCarouselFocused(false);}} onKeyDown={e=>{if(e.key==="ArrowLeft"){e.preventDefault();galleryMove(-1);}else if(e.key==="ArrowRight"){e.preventDefault();galleryMove(1);}}}>
        <SectionHeading theme={activeTheme} title="Galeri Foto"/>
        <figure className={css.galleryFigure} key={galleryItem.id}>
          {imageSource(galleryItem.imageUrl)?<img className={css.galleryPhoto} src={imageSource(galleryItem.imageUrl)} alt={galleryItem.caption}/>:<div className={css.galleryPlaceholder}><img src={invitationArt(activeTheme)} alt="" aria-hidden="true"/><div><img src={invitationArt(activeTheme,"divider.svg")} alt=""/><p>Foto belum tersedia</p></div></div>}
          <figcaption>{galleryItem.caption}</figcaption>
        </figure>
-       {galleryCount>1&&<div className={css.galleryControls}><button type="button" onClick={()=>galleryMove(-1)} aria-label="Foto sebelumnya">←</button><span aria-live="polite">{safeIdx+1} / {galleryCount}</span><button type="button" onClick={()=>galleryMove(1)} aria-label="Foto berikutnya">→</button><button type="button" onClick={()=>setIsCarouselPlaying(p=>!p)} aria-label={isCarouselPlaying?"Jeda slideshow":"Putar slideshow"}>{isCarouselPlaying?"II":"▶"}</button></div>}
+       {galleryCount>1&&<div className={css.galleryControls}><button type="button" className={css.galleryArrow} onClick={()=>galleryMove(-1)} aria-label="Foto sebelumnya"><span aria-hidden="true">←</span></button><span className={css.galleryCounter} aria-live="polite">{safeIdx+1} / {galleryCount}</span><button type="button" className={css.galleryArrow} onClick={()=>galleryMove(1)} aria-label="Foto berikutnya"><span aria-hidden="true">→</span></button><button type="button" className={css.galleryToggle} onClick={()=>setIsCarouselPlaying(p=>!p)} aria-pressed={!isCarouselPlaying} aria-label={isCarouselPlaying?"Jeda slideshow":"Putar slideshow"}>{isCarouselPlaying?"Jeda":"Putar"}</button></div>}
      </section>}
-     {!compactMode&&data.enableRsvp&&<section className={`${css.section} ${css.rsvpSection}`}>
+     {!compactMode&&data.enableRsvp&&<section id={id + "kehadiran"} className={`${css.section} ${css.rsvpSection}`}>
        <SectionHeading theme={activeTheme} title="Konfirmasi Kehadiran"/><p className={css.sectionDescription}>Kami menantikan kehadiran Anda. Mohon konfirmasi melalui formulir berikut.</p>
        <form onSubmit={handleRsvpSubmit} className={css.form}>
          <label htmlFor={id+"rsvp"}>Nama tamu</label><input id={id+"rsvp"} required value={rsvpName} maxLength={120} onChange={e=>setRsvpName(e.target.value)} placeholder="Nama lengkap atau keluarga"/>
@@ -384,13 +411,13 @@ export function InvitationPreviewCard({
          {rsvpAttendance==="hadir"&&<><label htmlFor={id+"pax"}>Jumlah tamu</label><select id={id+"pax"} value={rsvpPax} onChange={e=>setRsvpPax(Number(e.target.value))}>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} orang</option>)}</select></>}
          <button type="submit" className={css.solidButton}>Kirim Konfirmasi</button>{rsvpFeedback&&<p role="status" className={css.feedback}>{rsvpFeedback}</p>}
        </form>
-       <div className={css.responses}><h3>Daftar Konfirmasi <span>({rsvps.length})</span></h3>{rsvps.length?rsvps.map(r=><div className={css.responseRow} key={r.id}><span>{r.guestName}</span><span>{r.attendance==="hadir"?`Hadir · ${r.paxCount} org`:r.attendance==="tidak_hadir"?"Berhalangan":"Masih ragu"}</span></div>):<p>Belum ada konfirmasi kehadiran.</p>}</div>
+       <div className={css.responses} tabIndex={0} role="region" aria-label="Daftar konfirmasi"><h3>Daftar Konfirmasi <span>({rsvps.length})</span></h3>{rsvps.length?rsvps.map(r=><div className={css.responseRow} key={r.id}><span>{r.guestName}</span><span>{r.attendance==="hadir"?`Hadir · ${r.paxCount} org`:r.attendance==="tidak_hadir"?"Berhalangan":"Masih ragu"}</span></div>):<p>Belum ada konfirmasi kehadiran.</p>}</div>
      </section>}
-     {!compactMode&&data.enableWishes&&<section className={`${css.section} ${css.wishesSection}`}><SectionHeading theme={activeTheme} title="Doa & Ucapan"/><p className={css.sectionDescription}>Tuliskan doa dan harapan terbaik Anda.</p>
+     {!compactMode&&data.enableWishes&&<section id={id + "ucapan"} className={`${css.section} ${css.wishesSection}`}><SectionHeading theme={activeTheme} title="Doa & Ucapan"/><p className={css.sectionDescription}>Tuliskan doa dan harapan terbaik Anda.</p>
        <form onSubmit={handleWishSubmit} className={css.form}><label htmlFor={id+"wishname"}>Nama pengirim</label><input id={id+"wishname"} required value={wishName} maxLength={120} onChange={e=>setWishName(e.target.value)} placeholder="Nama Anda"/>
          <label htmlFor={id+"wish"}>Ucapan & doa</label><textarea id={id+"wish"} required rows={4} value={wishMessage} onChange={e=>setWishMessage(e.target.value)} placeholder="Tulis ucapan Anda…"/><button className={css.solidButton} type="submit">Kirim Ucapan</button>{wishFeedback&&<p className={css.feedback} role="status">{wishFeedback}</p>}
        </form>
-       <div className={css.responses}><h3>Buku Tamu <span>({visibleWishes.length})</span></h3>{visibleWishes.length?visibleWishes.map(w=><div className={css.wish} key={w.id}><span className={css.avatar} aria-hidden="true">{shortInitials(w.guestName)}</span><div><strong>{w.guestName}</strong><p>{w.message}</p><time>{w.createdAt.slice(0,10)}</time></div></div>):<p>Belum ada ucapan tertulis.</p>}</div>
+       <div className={css.responses} tabIndex={0} role="region" aria-label="Buku tamu"><h3>Buku Tamu <span>({visibleWishes.length})</span></h3>{visibleWishes.length?visibleWishes.map(w=><div className={css.wish} key={w.id}><span className={css.avatar} aria-hidden="true">{shortInitials(w.guestName)}</span><div><strong>{w.guestName}</strong><p>{w.message}</p><time>{w.createdAt.slice(0,10)}</time></div></div>):<p>Belum ada ucapan tertulis.</p>}</div>
      </section>}
      {!compactMode&&<footer className={css.footer}><img className={css.footerArt} src={invitationArt(activeTheme)} aria-hidden="true" alt=""/><div><img src={invitationArt(activeTheme,"divider.svg")} alt=""/><h2>Terima Kasih</h2><p>Atas doa dan kehadiran Anda.</p><p className={css.signature}>{data.hostPrimary}{data.hostSecondary&&` & ${data.hostSecondary}`}</p><p className={css.credit}>Dibuat dengan inviteme</p>{onReportContent&&<button className={css.reportLink} type="button" onClick={()=>setReportOpen(p=>!p)} aria-expanded={reportOpen}>Laporkan konten</button>}</div></footer>}
      {!compactMode&&reportOpen&&onReportContent&&<section className={css.section}><SectionHeading theme={activeTheme} title="Laporkan Konten"/>

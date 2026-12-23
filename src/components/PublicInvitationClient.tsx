@@ -72,7 +72,7 @@ export function PublicInvitationClient({
 
   if (!matchedInvitation && !matchedTemplate) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
+      <div className="studio-gate max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
         <div className="gl-card p-8 space-y-4">
           <p className="text-xs font-medium text-[var(--gl-text-secondary)]">
             Undangan Tidak Ditemukan
@@ -121,7 +121,7 @@ export function PublicInvitationClient({
     currentUser?.role !== "super_admin"
   ) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
+      <div className="studio-gate max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
         <div className="gl-card p-8 space-y-4">
           <p className="text-xs font-medium text-[var(--gl-text-secondary)]">
             Undangan Belum Diterbitkan
@@ -154,15 +154,16 @@ export function PublicInvitationClient({
     : [];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 md:py-12 space-y-6">
+    <div data-template-preview={isTemplatePreview} className="guest-page max-w-4xl mx-auto px-4 sm:px-6 py-6 md:py-12 space-y-6">
       <h1 className="sr-only">{activeData.eventTitle}</h1>
 
       {(isOwner || isTemplatePreview) && (
-        <div className="gl-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="guest-toolbar gl-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="gl-status-chip gl-status-success">
               {isTemplatePreview ? "Pratinjau Template" : "Mode Pemilik"}
             </span>
+            {isTemplatePreview && <h2 className="template-preview-name">{activeTemplate.name}</h2>}
             <span className="text-[var(--gl-text-secondary)]">
               Kepada: <strong>{guestTo ? guestTo : "Tamu Undangan"}</strong>
             </span>
@@ -171,8 +172,9 @@ export function PublicInvitationClient({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              aria-expanded={showOgPreview}
               onClick={() => setShowOgPreview((prev) => !prev)}
-              className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[40px]"
+              className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[44px]"
             >
               {showOgPreview
                 ? "Tutup Pratinjau WhatsApp"
@@ -181,14 +183,14 @@ export function PublicInvitationClient({
             {isOwner && matchedInvitation ? (
               <Link
                 href={`/editor/${matchedInvitation.id}`}
-                className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[40px]"
+                className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[44px]"
               >
                 Edit Undangan
               </Link>
             ) : (
               <Link
-                href="/"
-                className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[40px]"
+                href="/#katalog-template"
+                className="gl-btn-ghost text-xs py-1.5 px-3 min-h-[44px]"
               >
                 Kembali ke Katalog
               </Link>

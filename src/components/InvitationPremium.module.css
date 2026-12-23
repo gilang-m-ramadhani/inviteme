@@ -11,7 +11,7 @@
 @font-face{font-family:"Jost";src:url("/wedding/fonts/jost/Jost_400Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap;}
 @font-face{font-family:"Jost";src:url("/wedding/fonts/jost/Jost_400Regular_Italic.ttf") format("truetype");font-weight:400;font-style:italic;font-display:swap;}
 
-.invitation{--iv-radius:0px;--iv-button:var(--iv-ink);--iv-button-ink:#fff;position:relative;container-type:inline-size;container-name:invite;isolation:isolate;overflow:hidden;width:100%;max-width:760px;margin-inline:auto;background:var(--iv-paper);color:var(--iv-ink);font-family:var(--iv-body);font-size:14px;line-height:1.65;box-shadow:0 12px 70px #15191412;border:0;border-radius:0;text-align:center}
+.invitation{--iv-radius:0px;--iv-button:var(--iv-ink);--iv-button-ink:#fff;position:relative;container-type:inline-size;container-name:invite;isolation:isolate;overflow:hidden;width:100%;max-width:760px;margin-inline:auto;background:var(--iv-paper);color:var(--iv-ink);font-family:var(--iv-body);font-size:14px;line-height:1.65;border:1px solid var(--iv-line);border-bottom-width:2px;border-radius:0;text-align:center}
 .invitation *, .hero *, .specimen *{box-sizing:border-box}
 .invitation h1,.invitation h2,.invitation h3,.invitation p,.invitation figure,.invitation blockquote,.hero h1,.hero p,.specimen p{margin:0}
 .invitation h1,.invitation h2,.invitation h3,.hero h1,.specimen strong{font-family:var(--iv-heading);font-weight:400;color:inherit;letter-spacing:normal}
@@ -23,52 +23,9 @@
 .tools:empty{display:none}
 .tools>*{pointer-events:auto}
 .draft{margin-right:auto;background:#fff7db;color:#624313;font-size:10px;font-weight:600;border:1px solid #c5a66b88;border-radius:3px;padding:5px 8px}
-.musicButton{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;background:var(--iv-hero);color:var(--iv-hero-ink);border:1px solid var(--iv-accent);border-radius:50px;font-size:11px;box-shadow:0 3px 10px #0001}
+.musicButton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:8px 14px;background:var(--iv-hero);color:var(--iv-hero-ink);border:1px solid var(--iv-accent);border-radius:999px;font-size:12px;font-weight:600;line-height:1;white-space:nowrap}
 .musicButton span:first-child{font-size:15px;line-height:1}
-.hero{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--iv-hero);color:var(--iv-hero-ink);font-family:var(--iv-body);text-align:center;isolation:isolate;min-height:550px;padding:122px 11% 98px}
-.heroArt{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
-.heroInner{position:relative;display:flex;flex-direction:column;gap:12px;align-items:center;width:100%;max-width:530px;overflow-wrap:anywhere}
 .kicker{font-family:var(--iv-body);text-transform:uppercase;letter-spacing:.24em;font-size:10px;font-weight:400;line-height:1.6}
-.heroNames{font-family:var(--iv-heading);font-size:clamp(43px,11cqi,84px);font-weight:400;line-height:.99;display:flex;flex-direction:column;align-items:center;gap:3px;margin:10px 0!important;overflow-wrap:anywhere;max-width:100%}
-.heroNames em{font-size:.53em;line-height:.9;font-weight:400;font-family:var(--iv-heading)}
-.heroDate{font-size:12px;letter-spacing:.13em;line-height:1.6;text-transform:uppercase}
-.scrollHint{font-size:11px;letter-spacing:.02em;opacity:.85;margin-top:13px!important}
-.scrollHint span{display:block;font-size:20px;line-height:1.1;margin-top:6px}
-.gate{min-height:650px;padding-top:120px;padding-bottom:116px}
-.recipient{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:13px;max-width:100%}
-.recipient p{font-size:11px}
-.recipient strong{font-family:var(--iv-heading);font-size:21px;font-weight:400;line-height:1.2;overflow-wrap:anywhere}
-.heroButton{display:inline-flex;gap:12px;justify-content:center;align-items:center;margin-top:15px;padding:11px 23px;min-height:44px;background:var(--iv-hero-ink);border:1px solid var(--iv-hero-ink);color:var(--iv-hero);font-size:12px;font-weight:600;border-radius:50px;transition:transform .2s,filter .2s}
-.heroButton:hover{filter:brightness(.95);transform:translateY(-2px)}
-.heroButton:disabled{opacity:.6;cursor:wait}
-.heroPortrait{width:clamp(108px,27cqi,190px);aspect-ratio:4/5;border-radius:50% 50% 3px 3px;overflow:hidden;border:2px solid var(--iv-accent);box-shadow:0 3px 18px #0002}
-.heroPortrait img{width:100%;height:100%;object-fit:cover;display:block}
-.withPhoto{min-height:690px}
-.gate.withPhoto{min-height:780px}
-.closing{opacity:0;transform:scale(.99);transition:opacity 220ms,transform 220ms}
-.compactHero{min-height:300px;padding:65px 12% 55px}
-.compactHero .heroNames{font-size:clamp(30px,8cqi,52px)}
-.compactHero .recipient{margin-top:4px}
-.compactHero .heroPortrait{width:85px}
-.hero[data-kit="ivory"],.hero[data-kit="sakura"]{place-items:center start;text-align:left;padding-left:14%;padding-right:21%}
-.hero[data-kit="ivory"] .heroInner,.hero[data-kit="sakura"] .heroInner,.hero[data-kit="ivory"] .heroNames,.hero[data-kit="sakura"] .heroNames,.hero[data-kit="ivory"] .recipient,.hero[data-kit="sakura"] .recipient{align-items:flex-start}
-.hero[data-kit="ivory"] .heroNames{font-size:clamp(37px,9.8cqi,76px)}
-.hero[data-kit="sakura"] .heroNames{font-size:clamp(40px,10cqi,77px)}
-.hero[data-kit="ivory"] .heroButton,.hero[data-kit="sakura"] .heroButton,.hero[data-kit="mono"] .heroButton,.hero[data-kit="nusantara"] .heroButton{border-radius:2px}
-.hero[data-kit="mono"] .heroNames{font-size:clamp(46px,12cqi,92px);letter-spacing:-.035em;gap:0}
-.hero[data-kit="mono"] .heroInner{border-top:1px solid #fff4;border-bottom:1px solid #fff4;padding:28px 0}
-.hero[data-kit="nusantara"] .heroNames{font-size:clamp(37px,9.2cqi,69px);line-height:1.1}
-.hero[data-kit="boho"] .heroNames{font-size:clamp(38px,9.4cqi,70px)}
-.hero[data-kit="boho"] .heroInner{padding-top:24px}
-.hero[data-kit="celestial"] .heroNames{font-size:clamp(51px,13cqi,95px);line-height:.94}
-.hero[data-kit="celestial"] .heroInner{padding-top:10px}
-.hero[data-kit="celestial"] .heroButton,.hero[data-kit="emerald"] .heroButton,.hero[data-kit="nusantara"] .heroButton{background:var(--iv-accent);border-color:var(--iv-accent);color:var(--iv-hero)}
-.hero[data-kit="fleur"] .heroNames{font-size:clamp(40px,10.4cqi,81px);font-style:italic;line-height:1.05}
-.hero[data-kit="fleur"] .heroPortrait{border-radius:50%}
-.hero[data-kit="ocean"] .heroInner{padding-bottom:40px}
-.hero[data-kit="ocean"] .heroNames{font-size:clamp(54px,13cqi,98px)}
-.hero[data-kit="garden"] .heroInner{padding-inline:9px}
-.hero[data-kit="garden"] .heroNames{font-size:clamp(39px,10cqi,75px)}
 .section{position:relative;padding:62px clamp(22px,7cqi,68px);overflow-wrap:anywhere;background:var(--iv-paper)}
 .sectionHead{text-align:center;display:grid;justify-items:center;gap:5px;margin-bottom:26px}
 .sectionHead h2{font-size:clamp(33px,8.8cqi,54px);line-height:1.04;font-weight:400;max-width:100%;text-wrap:balance}
@@ -112,9 +69,12 @@
 .galleryPlaceholder>div img{width:92px;height:42px;object-fit:contain;display:block;margin:auto}
 .galleryPlaceholder p{font-size:12px;letter-spacing:.08em}
 .galleryFigure figcaption{font-family:var(--iv-heading);font-size:23px;margin:12px 0 6px;line-height:1.2}
-.galleryControls{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px}
-.galleryControls button{width:42px;height:42px;border:1px solid var(--iv-line);border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--iv-ink);font-size:20px;line-height:1}
-.galleryControls span{font-size:12px;min-width:41px}
+.galleryControls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin-top:16px}
+.galleryArrow{width:44px;height:44px;flex:none;border:1px solid var(--iv-line);border-radius:50%;display:inline-grid;place-items:center;background:transparent;color:var(--iv-ink);font-size:18px;line-height:1;transition:background-color .16s,border-color .16s}
+.galleryToggle{width:auto;min-width:74px;min-height:44px;flex:none;padding:0 16px;border:1px solid var(--iv-line);border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--iv-ink);font-size:13px;font-weight:600;line-height:1;white-space:nowrap;transition:background-color .16s,border-color .16s,color .16s}
+.galleryArrow:hover,.galleryToggle:hover{border-color:var(--iv-ink)}
+.galleryToggle[aria-pressed="true"]{background:var(--iv-ink);color:var(--iv-paper);border-color:var(--iv-ink)}
+.galleryCounter{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:44px;text-align:center;line-height:1.4}
 .rsvpSection{background:var(--iv-panel)}
 .sectionDescription{max-width:49ch;margin:-11px auto 24px!important;font-size:13px;line-height:1.7}
 .form{display:grid;gap:8px;text-align:left;max-width:500px;margin:auto}
@@ -147,7 +107,7 @@
 .footer p{font-size:13px}
 .footer .signature{font-family:var(--iv-heading);font-size:clamp(29px,7cqi,44px);line-height:1.2;margin:25px 0}
 .footer .credit{font-size:10px;opacity:.9;letter-spacing:.07em;margin-top:20px}
-.reportLink{margin-top:10px;text-decoration:underline;text-underline-offset:3px;background:none;color:inherit;border:0;font-size:11px;padding:8px}
+.reportLink{margin-top:10px;display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;background:none;color:inherit;border:0;font-size:12px;padding:10px 14px}
 .invitation[data-compact=true] .section{padding:24px 15px}
 .invitation[data-compact=true] .sectionHead{margin-bottom:12px}
 .invitation[data-compact=true] .sectionHead h2{font-size:27px}
@@ -222,9 +182,6 @@
 .specimen[data-compact=true] strong{font-size:18px}
 .specimen[data-compact=true] .kicker{display:none}
 @container invite (min-width: 530px){
- .hero{min-height:650px;padding-top:155px;padding-bottom:115px}
- .gate{min-height:750px}
- .compactHero{min-height:365px;padding-top:90px;padding-bottom:65px}
  .hosts{flex-direction:row;gap:20px;align-items:center}
  .hosts>div{width:auto}
  .coupleAmp{font-size:43px;flex:0 0 auto}
@@ -232,15 +189,60 @@
  .invitation[data-kit="garden"] .scheduleList,.invitation[data-kit="boho"] .scheduleList,.invitation[data-kit="fleur"] .scheduleList,.invitation[data-kit="emerald"] .scheduleList,.invitation[data-kit="nusantara"] .scheduleList{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .invitation[data-kit="garden"] .schedule:last-child,.invitation[data-kit="boho"] .schedule:last-child,.invitation[data-kit="fleur"] .schedule:last-child,.invitation[data-kit="emerald"] .schedule:last-child,.invitation[data-kit="nusantara"] .schedule:last-child{padding-bottom:24px}
 }
-@container invite (max-width: 350px){
- .hero{min-height:510px;padding-left:10%;padding-right:10%}.gate{min-height:620px}
- .heroNames{font-size:40px!important}
- .hero[data-kit="ivory"],.hero[data-kit="sakura"]{padding-left:14%;padding-right:15%}
- .section{padding:49px 17px}
- .heroInner{gap:10px}
+@container invite (max-width: 360px){
+ .section{padding:48px 16px}
  .kicker{font-size:9px;letter-spacing:.16em}
  .attendance button{min-width:76px;font-size:11px}
+ .galleryControls{gap:8px}
+ .galleryToggle{min-width:68px;padding:0 14px}
+ .invitation[data-kit="ivory"] .schedule,.invitation[data-kit="mono"] .schedule{grid-template-columns:1fr;gap:6px}
 }
 @media(prefers-reduced-motion:reduce){.invitation *,.hero *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
 .invitation[data-primary=false] .form .solidButton{background:transparent;color:var(--iv-ink)}
+
+.sectionNav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-block: 1px solid var(--iv-line);
+  background: var(--iv-paper);
+}
+.sectionNav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.7rem;
+  color: var(--iv-ink);
+  font-weight: 600;
+  text-underline-offset: 0.25em;
+}
+.sectionNav a:hover, .sectionNav a:focus-visible { text-decoration: underline; }
+.section[id] { scroll-margin-top: 1rem; }
+
+.eventCard { margin: 0 auto; max-width: 36rem; background: var(--iv-paper); border: 1px solid var(--iv-line); }
+.eventWhen, .eventCard .venue { padding: clamp(1.1rem, 4.8cqi, 2rem); min-width: 0; }
+.eventWhen { border-bottom: 1px solid var(--iv-line); }
+.sectionNav:focus-visible { outline: 2px solid var(--iv-ink); outline-offset: -3px; }
+.invitation[data-kit="garden"] .eventCard { border-radius: 5rem 5rem 0 0; padding-top: 1.3rem; }
+.invitation[data-kit="nusantara"] .eventCard { border: 5px double var(--iv-ink); }
+.invitation[data-kit="nusantara"] .eventWhen { background: var(--iv-hero); color: var(--iv-hero-ink); }
+.invitation[data-kit="ivory"] .eventCard { text-align: left; border-width: 2px 0; }
+.invitation[data-kit="ivory"] .eventWhen { border-bottom: 1px solid var(--iv-ink); }
+.invitation[data-kit="boho"] .eventCard { border-radius: 1.8rem; border-bottom: .45rem solid var(--iv-accent); overflow: hidden; }
+.invitation[data-kit="boho"] .eventWhen { background: var(--iv-hero); color: var(--iv-hero-ink); }
+.invitation[data-kit="ocean"] .eventCard { border: .4rem solid var(--iv-paper); background: var(--iv-panel); }
+.invitation[data-kit="ocean"] .eventWhen { border-bottom: 1px dashed var(--iv-ink); }
+.invitation[data-kit="mono"] .eventCard { text-align: left; border: 2px solid var(--iv-ink); }
+.invitation[data-kit="mono"] .eventWhen { background: var(--iv-ink); color: var(--iv-paper); }
+.invitation[data-kit="sakura"] .eventCard { text-align: left; border-left: .45rem solid var(--iv-accent); }
+.invitation[data-kit="sakura"] .eventWhen { border-bottom: 2px dashed var(--iv-line); }
+.invitation[data-kit="emerald"] .eventCard { border: 4px double var(--iv-accent); background: var(--iv-hero); color: var(--iv-hero-ink); }
+.invitation[data-kit="fleur"] .eventCard { width: 94%; padding: .8rem; border-radius: 38% / 10%; outline: 1px solid var(--iv-line); outline-offset: .35rem; }
+.invitation[data-kit="celestial"] .eventCard { background: var(--iv-hero); color: var(--iv-hero-ink); border-radius: 6rem 6rem .3rem .3rem; padding-top: 1.3rem; }
+@container invite (min-width: 530px) {
+  .invitation:is([data-kit="ivory"], [data-kit="mono"], [data-kit="sakura"], [data-kit="ocean"]) .eventCard { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .invitation:is([data-kit="ivory"], [data-kit="mono"], [data-kit="sakura"], [data-kit="ocean"]) .eventWhen { border-bottom: none; border-right: 1px solid var(--iv-line); }
+}
