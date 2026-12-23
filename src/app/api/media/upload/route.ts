@@ -136,7 +136,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // 2. Persist locally to public/uploads/<userId>/<filename> so SSR & public guests can render it
+  // 2. Persist locally to public/uploads/<userId>/<filename> and serve via /api/media/<userId>/<filename>
+  // Serving via API route guarantees uploaded files are readable immediately in `next start` production builds.
   try {
     const targetDir = path.join(process.cwd(), 'public', 'uploads', safeUserDir);
     fs.mkdirSync(targetDir, { recursive: true });
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
     fs.writeFileSync(fullPath, buffer);
     return apiSuccess(
       {
-        url: `/uploads/${safeUserDir}/${filename}`,
+        url: `/api/media/${safeUserDir}/${filename}`,
         mimeType: detectedMime,
         sizeBytes: buffer.length,
         storage: 'local',

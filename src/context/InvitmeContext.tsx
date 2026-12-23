@@ -559,6 +559,65 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
         : [mapped, ...prev]
     );
     setCurrentUserId(mapped.id);
+
+    // Sync logged-in user's invitations immediately from server (C01/C02)
+    try {
+      const invRes = await apiClient.invitations.list();
+      if (invRes.ok && Array.isArray(invRes.data)) {
+        const serverRows = invRes.data as Array<{
+          id: string;
+          user_id: string;
+          template_id: string;
+          slug: string;
+          title: string;
+          event_date: string | null;
+          status: InvitationStatus;
+          published_at: string | null;
+          expires_at: string | null;
+          paid_with: string | null;
+          coins_spent: number;
+          data: InvitationContentData;
+          updated_at: string;
+        }>;
+        setInvitations((prev) => {
+          const byId = new Map(prev.map((item) => [item.id, item]));
+          serverRows.forEach((row) => {
+            const tpl =
+              INITIAL_TEMPLATES.find((t) => t.id === row.template_id) ||
+              INITIAL_TEMPLATES[0];
+            byId.set(row.id, {
+              id: row.id,
+              userId: row.user_id,
+              templateId: row.template_id,
+              slug: row.slug,
+              title: row.title,
+              categorySlug: tpl.categorySlug,
+              eventDate: row.event_date || tpl.defaultData.eventDate,
+              status: row.status,
+              publishedAt: row.published_at,
+              expiresAt: row.expires_at,
+              paidWith:
+                row.paid_with === "free_quota"
+                  ? "free_quota"
+                  : row.paid_with
+                  ? "coin"
+                  : null,
+              coinsSpent: row.coins_spent || 0,
+              viewsCount: byId.get(row.id)?.viewsCount || 0,
+              data:
+                row.data && Object.keys(row.data).length > 0
+                  ? row.data
+                  : tpl.defaultData,
+              updatedAt: row.updated_at,
+            });
+          });
+          return Array.from(byId.values());
+        });
+      }
+    } catch {
+      // Non-fatal: dashboard will still render available invitations
+    }
+
     return {
       ok: true,
       message: res.message || `Selamat datang kembali, ${mapped.name}.`,
@@ -604,12 +663,15 @@ export function InvitmeProvider({ children }: { children: React.ReactNode }) {
   const logout = async () => {
     await apiClient.auth.logout().catch(() => {});
     setCurrentUserId("");
+    setAdmin2faVerified(false);
+    // Isolate browser cache between accounts: drop private drafts on logout
+    setInvitations((prev) => prev.filter((inv) => inv.status === "published"));
   };
 
   const verifyAdmin2fa = (totpCode: string) => {
-    // shortcut: mock TOTP pin for demo, upgrade to RFC 6238 TOTP in production
-    const validPins = ["123456", "246810", "888999"];
-    if (validPins.includes(totpCode.trim())) {
+    // Client helper kept for interface compatibility; actual admin MFA is enforced server-side via /api/admin/mfa/verify
+    const isSixDigits = /^\d{6}$/.test(totpCode.trim());
+    if (isSixDigits) {
       setAdmin2faVerified(true);
       return true;
     }

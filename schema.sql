@@ -948,7 +948,6 @@ WHERE o.status = 'paid'
 -- 8. ROW LEVEL SECURITY (RLS) & AUTH BOOTSTRAP (H03)
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE admin_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coin_wallets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE templates ENABLE ROW LEVEL SECURITY;
@@ -956,12 +955,12 @@ ALTER TABLE template_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE music_library ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reserved_slugs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE invitation_media ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invitation_assets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE guests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE rsvps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE wishes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invitation_view_stats ENABLE ROW LEVEL SECURITY;
-ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE content_reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coin_packages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vouchers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
@@ -1161,9 +1160,9 @@ INSERT INTO templates (name, slug, description, tier, coin_cost, component_key, 
     ('Tasyakuran Aqiqah Sage', 'tasyakuran-aqiqah-sage', 'Desain teduh bernuansa biru laut lembut untuk aqiqah dan syukuran.', 'free', 0, 'ocean', true, false, 'Gratis', 5),
     ('Lembar Akademik Zaitun', 'lembar-akademik-zaitun', 'Minimalis monokrom modern untuk wisuda dan acara formal.', 'free', 0, 'mono', true, false, 'Gratis', 6),
     ('Temu Kolega Terakota', 'temu-kolega-terakota', 'Sentuhan sakura lembut dan terstruktur untuk temu kolega dan reuni.', 'free', 0, 'sakura', true, false, 'Gratis', 7),
-    ('Zamrud Pusaka Nusantara', 'zamrud-pusaka-nusantara', 'Kemewahan zamrud dan aksen emas untuk resepsi pernikahan istimewa.', 'premium_1', 5, 'emerald', true, true, 'Premium', 8),
-    ('Kanopi Atelier Botani', 'kanopi-atelier-botani', 'Floral merah muda lembut bergaya atelier untuk momen romantis dan perayaan.', 'premium_1', 5, 'fleur', true, true, 'Premium', 9),
-    ('Solstis Kertas Artisan', 'solstis-kertas-artisan', 'Langit malam biru dongker dan ornamen celestial untuk undangan eksklusif.', 'premium_2', 10, 'celestial', true, true, 'Premium Plus', 10)
+    ('Zamrud Pusaka Nusantara', 'zamrud-pusaka-nusantara', 'Kemewahan zamrud dan aksen emas untuk resepsi pernikahan istimewa.', 'premium', 5, 'emerald', true, true, 'Premium', 8),
+    ('Kanopi Atelier Botani', 'kanopi-atelier-botani', 'Floral merah muda lembut bergaya atelier untuk momen romantis dan perayaan.', 'premium', 5, 'fleur', true, true, 'Premium', 9),
+    ('Solstis Kertas Artisan', 'solstis-kertas-artisan', 'Langit malam biru dongker dan ornamen celestial untuk undangan eksklusif.', 'premium_plus', 10, 'celestial', true, true, 'Premium Plus', 10)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO reserved_slugs (slug) VALUES

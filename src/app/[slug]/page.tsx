@@ -42,9 +42,10 @@ function loadServerPublicData(
         : null,
     coinsSpent: pub.invitation.coins_spent,
     viewsCount: pub.views,
-    data:
-      (pub.invitation.data as unknown as InvitationContentData) ||
-      matchedTpl.defaultData,
+    data: {
+      ...matchedTpl.defaultData,
+      ...((pub.invitation.data as unknown as Partial<InvitationContentData>) || {}),
+    },
     updatedAt: pub.invitation.updated_at,
   };
 
